@@ -13,6 +13,7 @@
 | --- | --- |
 | Colours, sizes, corners | `apps/web/styles/tokens.css` |
 | Timings, the shimmer loader, entrances | `apps/web/styles/motion.css` |
+| Background drawings | `components/landing/backdrop.tsx`, colours `--shape` and `--shape-on` in `tokens.css` |
 | The logo | `brand/make.py`, which writes `brand/final` and `components/logo.tsx` |
 | Buttons, fields, tags, lists, dialog, toast | `apps/web/components/ui.tsx`, `styles/ui.css` |
 | What a record looks like | `packages/shared/src/schema.ts` |

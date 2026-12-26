@@ -2,6 +2,7 @@ import { FREE_POSTS, PLANS, showPrice } from "@tenrota/shared";
 import { ArrowRight, Check } from "lucide-react";
 import Link from "next/link";
 import { Art } from "@/components/ui";
+import { Ring, ShiftPath, Shifts } from "./backdrop";
 
 const STEPS = [
   { icon: "building-store-24", title: "Tell us what you sell", text: "Your business name and one sentence. That’s enough." },
@@ -11,6 +12,7 @@ const STEPS = [
 
 export const GettingStarted = () => (
   <section className="steps" id="getting-started" aria-labelledby="steps-title">
+    <Ring at="ring-steps" />
     <h2 id="steps-title" data-rv>
       Getting started takes three steps
     </h2>
@@ -43,6 +45,7 @@ const ROWS = [
 /* Roles are written out because the phone layout stops browsers from treating this as a table. */
 export const Compare = () => (
   <section className="compare" id="compare" aria-labelledby="compare-title">
+    <Shifts />
     <div data-rv>
       <h2 id="compare-title">
         AI can write. <span>Someone still has to do the job.</span>
@@ -86,6 +89,7 @@ export const Compare = () => (
 
 export const Pricing = () => (
   <section className="pricing" id="pricing" aria-labelledby="pricing-title">
+    <ShiftPath way="down" />
     <div data-rv>
       <h2 id="pricing-title">Try first. Pay when it helps.</h2>
       <p>You’ll always see the price before you pay for anything.</p>
@@ -133,6 +137,7 @@ const QUESTIONS = [
 
 export const Questions = () => (
   <section className="questions" id="questions" aria-labelledby="questions-title">
+    <Ring at="ring-questions" />
     <h2 id="questions-title" data-rv="l">
       Questions people ask
     </h2>

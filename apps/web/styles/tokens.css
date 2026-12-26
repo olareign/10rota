@@ -19,6 +19,9 @@
   --bad: light-dark(#a81d2d, #ffaab1);
   --arc: light-dark(#f9d5ca, #5e342a);
   --arc2: light-dark(#ee9a84, #96412d);
+  /* Background drawings: clear enough to see, quiet enough to read over. */
+  --shape: light-dark(#fce6de, #442d28);
+  --shape-on: light-dark(#f6bfae, #7a4133);
   --glass: light-dark(rgb(255 255 255 / 0.66), rgb(57 38 34 / 0.74));
   /* The footer stays dark in both themes, a step deeper than the dark page. */
   --deep: light-dark(#23110d, #1d1210);

@@ -134,6 +134,18 @@
   .fade-name { height: clamp(70px, 13vw, 180px); overflow: hidden; color: #fff; opacity: 0.07; --dot: #fff; }
   .fade-name svg { display: block; width: min(1000px, 88%); margin-inline: auto; }
 
+  /* Background drawings. They sit under everything in main, so no section can cover its neighbour's words. */
+  main { position: relative; z-index: 1; isolation: isolate; }
+  main > section { position: relative; }
+  .art { position: absolute; z-index: -1; pointer-events: none; fill: var(--shape); --to-edge: calc((100% - 100vw) / 2); }
+  .art .on-duty { fill: var(--shape-on); }
+  .ring-hero { width: 540px; left: calc(var(--to-edge) - 290px); bottom: 0; }
+  .ring-steps { width: 420px; right: calc(var(--to-edge) - 130px); top: -180px; }
+  .ring-questions { width: 460px; left: calc(var(--to-edge) - 110px); top: 130px; }
+  .shift-path { left: var(--to-edge); top: 0; width: 100vw; height: 100%; fill: none; stroke: var(--shape); stroke-width: 92; stroke-linecap: round; }
+  .shift-path .stitch { stroke: var(--shape-on); stroke-width: 3; stroke-dasharray: 2 16; }
+  .shifts { width: 400px; right: var(--gutter); top: 0; overflow: visible; }
+
   /* Getting started, comparison, pricing and questions. */
   section[id] { scroll-margin-top: 20px; }
   :is(.steps, .compare, .pricing, .questions) h2 { font-size: clamp(32px, 3.800vw, 48px); letter-spacing: -0.035em; }
@@ -194,6 +206,11 @@
     .questions summary::before { transition: rotate var(--enter) var(--ease); }
     .questions details::details-content { transition: block-size var(--enter) var(--ease), content-visibility var(--enter) allow-discrete; }
     & { scroll-behavior: smooth; }
+    @supports ((animation-timeline: view()) and (animation-range: entry)) {
+      .ring { animation: ring-turn linear both; animation-timeline: view(); }
+      .shifts g { animation: shift-slide linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; }
+      .shifts g:nth-child(even) { --from: 90px; }
+    }
     .top, .pitch > * { animation: scene-in 800ms var(--scene-ease) backwards; }
     .pitch > :nth-child(1) { animation-delay: 80ms; }
     .pitch > :nth-child(2) { animation-delay: 160ms; }
@@ -235,6 +252,7 @@
   }
 
   @media (max-width: 1099px) {
+    .ring-hero { width: 520px; left: auto; right: calc(var(--to-edge) - 60px); bottom: auto; top: 70px; }
     .top { grid-template-columns: 1fr auto; }
     .top nav { display: none; }
     .first { grid-template-columns: minmax(0, 1fr); gap: 30px; }
@@ -247,6 +265,10 @@
     .end { grid-template-columns: 1fr 300px; }
   }
   @media (max-width: 899px) {
+    .ring-hero { width: 440px; right: calc(var(--to-edge) - 210px); top: 90px; }
+    .ring-steps { width: 320px; top: -110px; }
+    .ring-questions { width: 360px; left: auto; right: calc(var(--to-edge) - 130px); top: -90px; }
+    .shifts { width: 240px; }
     .steps ol, .pricing > ul, .questions { grid-template-columns: minmax(0, 1fr); }
     .steps { padding-block: 10px 80px; gap: 30px; }
     .steps ol { gap: 34px; }
@@ -258,6 +280,9 @@
     .flip-side > :last-child { order: -1; }
   }
   @media (max-width: 699px) {
+    .shifts { width: 190px; right: calc(var(--to-edge) - 50px); top: -48px; }
+    .shift-path { width: 900px; top: -130px; }
+    .ring-questions { width: 300px; top: -170px; }
     .steps > .b { width: 100%; }
     .compare table { display: block; margin-top: 28px; }
     .compare thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -267,8 +292,9 @@
     .compare tbody tr > :is(th, td):nth-child(n) { width: auto; border: 0; padding: 0; background: none; }
     .compare tbody th { font-size: 19px; margin-bottom: 10px; }
     .compare td::before { content: attr(data-on); display: block; font-size: 14px; font-weight: 600; color: var(--soft); }
-    .compare tbody tr > td:last-child:nth-child(n) { margin-top: 12px; padding: 12px 14px; border-radius: var(--r-s); background: var(--tint); }
+    .compare tbody tr > td:last-child:nth-child(n) { margin-top: 12px; padding: 12px 14px 12px 44px; border-radius: var(--r-s); background: var(--tint); }
     .compare td:last-child::before { color: var(--say); }
+    .compare td:last-child::before, .compare td:last-child svg { margin-left: -30px; }
     .pricing > ul > li { padding: 22px 18px; }
     .top { padding-block: 14px; }
     .first { padding-block: 14px 30px; gap: 26px; }
@@ -324,3 +350,5 @@
   }
 }
 @keyframes write { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes ring-turn { from { transform: rotate(-36deg); } to { transform: rotate(36deg); } }
+@keyframes shift-slide { from { transform: translateX(var(--from, -90px)); } to { transform: none; } }

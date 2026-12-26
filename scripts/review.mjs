@@ -315,7 +315,11 @@ const flows = [
     is((await page.locator(".top .logo svg:visible").count()) === 1, "The header shows two logos");
     const lost = await page.evaluate(() => [...document.querySelectorAll('a[href^="#"]')].map((a) => a.getAttribute("href")).filter((h) => !document.querySelector(h)));
     is(lost.length === 0, `Links to nowhere: ${lost}`);
+    const drawings = await page.evaluate(() => [...document.querySelectorAll(".art")].filter((a) => a.getAttribute("aria-hidden") === "true" && getComputedStyle(a).pointerEvents === "none" && getComputedStyle(a).zIndex === "-1").length);
+    is(drawings === 7, `${drawings} of 7 background drawings are behind the page and out of the way`);
     const squeezed = await page.evaluate(() => [...document.querySelectorAll(".compare tbody td")].filter((c) => c.offsetWidth < c.parentElement.clientWidth - 40).length);
+    const crooked = await page.evaluate(() => [...document.querySelectorAll(".compare td:last-child")].filter((c) => Math.abs(c.querySelector("svg").getBoundingClientRect().left - c.getBoundingClientRect().left - 14) > 2).length);
+    is(crooked === 0, `${crooked} ticks don't line up with their label`);
     is(squeezed === 0, `${squeezed} comparison boxes don't fill the card`);
     for (const part of await page.locator("main > section, footer").all()) {
       await part.scrollIntoViewIfNeeded();

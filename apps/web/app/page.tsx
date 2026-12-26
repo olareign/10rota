@@ -2,6 +2,7 @@ import { ArrowRight, Check, Heart, MessageCircle, Send } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { PLATFORMS, PLATFORM_NAME } from "@tenrota/shared";
+import { Ring, ShiftPath } from "@/components/landing/backdrop";
 import { SiteFooter } from "@/components/landing/site-footer";
 import { Reveal } from "@/components/landing/reveal";
 import { Compare, GettingStarted, Pricing, Questions } from "@/components/landing/sections";
@@ -28,6 +29,7 @@ export default function Landing() {
     <div className="lp">
       <Reveal />
       <div className="hero">
+        <Ring at="ring-hero" />
         <TopBar />
         <div className="first">
           <div className="pitch">
@@ -74,6 +76,7 @@ export default function Landing() {
           ))}
         </section>
         <section className="side" id="posts">
+          <ShiftPath way="down" />
           <div data-rv="l">
             <h2>Posts that look like your business</h2>
             <p>Tell us what you sell. Your first post is ready in under a minute.</p>
@@ -97,6 +100,7 @@ export default function Landing() {
           </div>
         </section>
         <section className="side flip-side" id="leads">
+          <ShiftPath way="up" />
           <div className="talk">
             <Image data-rv="l" className="shop" src="/photos/shop.jpg" alt="A shop owner smiling in her store" width={720} height={960} sizes="(max-width: 899px) 90vw, 420px" />
             <p className="them" data-rv="r">
