@@ -25,7 +25,15 @@ class App {
   static with(config: Config): DynamicModule {
     return {
       module: App,
-      imports: [ThrottlerModule.forRoot({ throttlers: [{ limit: 300, ttl: 60_000 }], skipIf: () => config.RATE_LIMITS === "off" })],
+      imports: [
+        ThrottlerModule.forRoot({
+          throttlers: [{ limit: 300, ttl: 60_000 }],
+          skipIf: () => config.RATE_LIMITS === "off",
+          // The web app says who is visiting. Its word is good: the key check has already run. Without it, everyone would
+          // share the web app's own address and one busy visitor would slow down all of them.
+          getTracker: (req) => String(req.headers["x-visitor"] ?? req.ip),
+        }),
+      ],
       controllers: [Health, AuthController, WorkspaceController, OfferController, AdminController],
       providers: [
         { provide: CONFIG, useValue: config },
@@ -42,13 +50,17 @@ class App {
   }
 }
 
-export async function start(config: Config) {
+/** Ready to answer, but not listening. Vercel calls it directly; everywhere else `start` listens. */
+export async function create(config: Config) {
   const app = await NestFactory.create<NestExpressApplication>(App.with(config), { logger: ["error", "warn"] });
-  // Only the web app can reach us, and it passes on the visitor's address as the last hop.
-  app.set("trust proxy", 1);
   app.disable("x-powered-by");
   app.useBodyParser("json", { limit: "32kb" });
   app.enableShutdownHooks();
+  return app;
+}
+
+export async function start(config: Config) {
+  const app = await create(config);
   await app.listen(config.PORT);
   return app;
 }

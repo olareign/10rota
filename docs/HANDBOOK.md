@@ -52,6 +52,12 @@ The server also refuses any caller without `WEB_KEY`, which only the web app has
 Add the next numbered file in `apps/api/migrations`. Never edit one that has run on staging or production. A new table with
 a `business_id` needs row-level security and a policy; a test fails without it.
 
+## Staging
+Two Vercel projects from this repository, both rebuilt on every push to `main`: `10rota` (`apps/web`) and `10rota-api`
+(`apps/api`). The database is Neon, `10rota-staging`, in Frankfurt like both projects. The server's build runs the
+migrations first, over the direct address `MIGRATE_URL`; requests use the pooled `DATABASE_URL`. Keys live in Vercel only.
+Preview branches have no database, so only `main` can sign people in.
+
 ## Running it somewhere else
 Settings are in `apps/api/.env.example` and `apps/web/.env.example`; the server won't start if one is missing. Order:
 `pnpm build`, `node apps/api/dist/migrate.js`, then `node apps/api/dist/main.js`, then the web app.

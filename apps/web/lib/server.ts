@@ -38,7 +38,7 @@ export async function call<T>(path: string, { body, key, method = "GET" }: { met
   return ask<T>(path, {
     method,
     cache: "no-store",
-    headers: { ...(token && { authorization: `Bearer ${token}` }), ...(key && { "idempotency-key": key }), ...(from && { "x-forwarded-for": from }) },
+    headers: { ...(token && { authorization: `Bearer ${token}` }), ...(key && { "idempotency-key": key }), ...(from && { "x-visitor": from }) },
     ...(body !== undefined && { body: JSON.stringify(body) }),
   });
 }

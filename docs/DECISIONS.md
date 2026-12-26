@@ -27,9 +27,11 @@
 | Removing a business keeps its records | A mistake can be put right. Full deletion comes with the lawyer's terms | Default |
 | Stopping an account | They can read everything and change nothing | Default |
 | Prices are not in the admin yet | There is nothing to sell until they are agreed | Default |
+| Repository | Public, one repository for the web app and the server. Moves to Pacifylabs later | Owner |
+| Staging | Vercel and Neon | Owner |
 
 ## Open questions
 - Prices and AI budget.
-- Where the code lives (repository) and where staging runs.
+- Moving the repository to Pacifylabs, and a paid Vercel plan before real customers.
 - Domain and trademark for the name.
 - Lawyer for the terms.
