@@ -6,7 +6,10 @@ import {
   captionSchema,
   replySchema,
   hoursSchema,
-  sellsSchema,
+  aboutSchema,
+  introSchema,
+  staffNameSchema,
+  LOOKS,
   type Lead,
   type LeadStatus,
   type Post,
@@ -14,7 +17,7 @@ import {
   type Workspace,
 } from "./schema";
 import { answer } from "./helper";
-import { nextIdea } from "./content";
+import { firstPosts, nextIdea } from "./content";
 
 /* What may happen to a workspace. The server calls `act` inside its transaction, and the screens use the same
    checks, so a rule is written, tested and changed once. */
@@ -33,13 +36,18 @@ export const actionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("lead.reply"), id, text: z.string().max(2000) }),
   z.object({ type: z.literal("staff.pause"), paused: z.boolean() }),
   z.object({ type: z.literal("staff.hours"), hours: hoursSchema }),
-  z.object({ type: z.literal("business.sells"), sells: z.string().max(1000) }),
+  z.object({ type: z.literal("staff.look"), look: z.enum(LOOKS), name: z.string().max(100) }),
+  introSchema.extend({ type: z.literal("business.intro") }),
+  z.object({ type: z.literal("business.about"), about: z.string().max(1200), website: z.string().max(400) }),
   z.object({ type: z.literal("account.set"), platform: z.enum(PLATFORMS), on: z.boolean() }),
   z.object({ type: z.literal("sales.wait") }),
   z.object({ type: z.literal("tour.seen") }),
   z.object({ type: z.literal("ask"), text: z.string().max(1000) }),
 ]);
 export type Action = z.infer<typeof actionSchema>;
+
+/** Anything that leaves 10rota in the business's name waits until we know whose email it is. */
+export const needsEmail = (a: Action) => ["post.approve", "post.retry", "post.posted", "lead.reply", "account.set"].includes(a.type);
 
 export type Result = { ok: true; ws: Workspace; said: string } | { ok: false; error: string };
 
@@ -72,7 +80,7 @@ export const nextToReview = (ws: Workspace): Post | undefined =>
 
 /** What is left of the optional setup. Worked out from the records, never stored as a tick. */
 export const setupLeft = (ws: Workspace) => [
-  { id: "sells", label: "Say what you sell", done: ws.business.sells !== "" },
+  { id: "about", label: "Tell us about your business", done: ws.business.about !== "" },
   { id: "hours", label: "Choose working hours", done: ws.social.hoursSet },
   { id: "accounts", label: "Connect an account", done: Object.values(ws.accounts).includes("on") },
 ];
@@ -172,10 +180,21 @@ export function act(ws: Workspace, a: Action, now: Date): Result {
       if (!hours.success) return no(hours.error.issues[0]?.message ?? "Check the hours.");
       return { ok: true, said: "Working hours saved.", ws: { ...ws, social: { ...ws.social, hours: hours.data, hoursSet: true } } };
     }
-    case "business.sells": {
-      const sells = sellsSchema.safeParse(a.sells);
-      if (!sells.success) return no(sells.error.issues[0]?.message ?? "Check what you wrote.");
-      return { ok: true, said: "Saved.", ws: { ...ws, business: { ...ws.business, sells: sells.data } } };
+    case "staff.look": {
+      const name = staffNameSchema.safeParse(a.name);
+      if (!name.success) return no(name.error.issues[0]?.message ?? "Check the name.");
+      return { ok: true, said: `Say hello to ${name.data}.`, ws: { ...ws, social: { ...ws.social, look: a.look, name: name.data } } };
+    }
+    case "business.intro": {
+      const business = { ...ws.business, name: a.name, kind: a.kind, goal: a.goal };
+      // Posts nobody has touched yet are made again to fit. Anything the owner has worked on is left alone.
+      const untouched = ws.posts.every((p) => p.status === "review" && p.version === 1);
+      return { ok: true, said: "Saved.", ws: { ...ws, business, posts: untouched ? firstPosts(business, now) : ws.posts } };
+    }
+    case "business.about": {
+      const found = aboutSchema.safeParse(a);
+      if (!found.success) return no(found.error.issues[0]?.message ?? "Check what you wrote.");
+      return { ok: true, said: "Saved.", ws: { ...ws, business: { ...ws.business, ...found.data } } };
     }
     case "account.set":
       return {

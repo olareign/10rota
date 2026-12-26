@@ -20,7 +20,7 @@ export async function load(tx: Tx, id: string, lock = false): Promise<Workspace 
     rev: b.rev,
     stopped: b.stopped_at !== null,
     freePosts: b.free_posts,
-    business: { name: b.name, kind: b.kind, sells: b.sells },
+    business: { name: b.name, kind: b.kind, goal: b.goal, about: b.about, website: b.website },
     social: b.social,
     accounts: b.accounts,
     salesWaiting: b.sales_waiting_at !== null,
@@ -34,10 +34,10 @@ export async function load(tx: Tx, id: string, lock = false): Promise<Workspace 
 /** The rules never change a record in place, so anything that is a new object is something to write. */
 export async function save(tx: Tx, id: string, old: Workspace, now: Workspace) {
   await tx.query(
-    `update businesses set rev = $7, sells = $2, social = $3, accounts = $4, tour_seen = $5,
+    `update businesses set rev = $7, about = $2, name = $8, kind = $9, goal = $10, website = $11, social = $3, accounts = $4, tour_seen = $5,
        sales_waiting_at = case when $6 then coalesce(sales_waiting_at, now()) end
      where id = $1`,
-    [id, now.business.sells, now.social, now.accounts, now.tourSeen, now.salesWaiting, now.rev],
+    [id, now.business.about, now.social, now.accounts, now.tourSeen, now.salesWaiting, now.rev, now.business.name, now.business.kind, now.business.goal, now.business.website],
   );
   await records(tx, "posts", id, now.posts, old.posts);
   await records(tx, "leads", id, now.leads, old.leads);
@@ -59,9 +59,9 @@ async function records(tx: Tx, table: "posts" | "leads", id: string, now: readon
 /** Makes the rows for a new business. `hours` is given for a sample only: how long before it can be cleared. */
 export async function create(tx: Tx, ws: Workspace, hours?: number): Promise<string> {
   const { rows } = await tx.query<{ id: string }>(
-    `insert into businesses (demo, name, kind, sells, social, accounts, free_posts, expires_at)
-     values ($1, $2, $3, $4, $5, $6, $7, now() + make_interval(hours => $8)) returning id`,
-    [ws.demo, ws.business.name, ws.business.kind, ws.business.sells, ws.social, ws.accounts, ws.freePosts, hours ?? null],
+    `insert into businesses (demo, name, kind, social, accounts, free_posts, expires_at)
+     values ($1, $2, $3, $4, $5, $6, now() + make_interval(hours => $7)) returning id`,
+    [ws.demo, ws.business.name, ws.business.kind, ws.social, ws.accounts, ws.freePosts, hours ?? null],
   );
   const id = rows[0]!.id;
   await save(tx, id, { ...ws, posts: [], leads: [], chat: [] }, ws);

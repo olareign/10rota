@@ -1,7 +1,8 @@
 import { Body, Controller, Get, Headers, HttpCode, Inject, Injectable, Post } from "@nestjs/common";
-import { act, actionSchema, type Workspace } from "@10rota/shared";
+import { act, actionSchema, needsEmail, type Workspace } from "@10rota/shared";
 import { z } from "zod";
 import { Db } from "./db";
+import { meOf } from "./auth";
 import { For, Me, No, read, type Person } from "./http";
 import { load, save } from "./store";
 
@@ -24,6 +25,7 @@ export class Workspaces {
   act(person: Person, input: unknown, sentKey: string | undefined) {
     const id = person.businessId!;
     const action = read(actionSchema, input);
+    if (!person.confirmed && needsEmail(action)) throw new No(403, "Confirm your email first.", "email");
     const key = read(z.uuid("Each change needs its own key."), sentKey);
     return this.db.business(id, async (tx) => {
       const ws = await load(tx, id, true);
@@ -54,7 +56,7 @@ export class WorkspaceController {
 
   @Get("workspace")
   async open(@Me() me: Person) {
-    return { id: me.businessId, ws: await this.workspaces.open(me.businessId!), email: me.email };
+    return { id: me.businessId, ws: await this.workspaces.open(me.businessId!), me: meOf(me) };
   }
 
   @HttpCode(200)

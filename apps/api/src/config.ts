@@ -11,7 +11,14 @@ const schema = z
     WEB_URL: z.url(),
     /** Only tests may switch the limits off. */
     RATE_LIMITS: z.enum(["on", "off"]).default("on"),
+    /** Adding the key switches emails on. Without it nobody is asked to confirm an email, and admins hand out password links. */
+    RESEND_API_KEY: z.string().min(1).optional(),
+    RESEND_FROM: z.string().regex(/^.+ <[^@\s]+@[^@\s]+>$/, "Write it like: 10rota <hello@example.com>").optional(),
+    /** Only tests may send somewhere else. */
+    RESEND_URL: z.url().default("https://api.resend.com"),
   })
+  .refine((c) => !c.RESEND_API_KEY || c.RESEND_FROM, { path: ["RESEND_FROM"], message: "Needed to send email" })
+  .refine((c) => c.NODE_ENV !== "production" || c.RESEND_URL === "https://api.resend.com", { path: ["RESEND_URL"], message: "Leave it out in production" })
   .refine((c) => c.NODE_ENV !== "production" || c.RATE_LIMITS === "on", { path: ["RATE_LIMITS"], message: "Limits must stay on in production" });
 export type Config = z.infer<typeof schema>;
 export const CONFIG = Symbol("config");

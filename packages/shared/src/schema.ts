@@ -6,14 +6,58 @@ export const PLATFORMS = ["instagram", "facebook", "tiktok"] as const;
 export const PLATFORM_NAME: Record<Platform, string> = { instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok" };
 export type Platform = (typeof PLATFORMS)[number];
 
-export const KINDS = ["furniture", "fashion", "food", "beauty", "services"] as const;
+export const KINDS = ["furniture", "fashion", "food", "beauty", "software", "services", "health", "education", "property", "events", "other"] as const;
 export type Kind = (typeof KINDS)[number];
 export const KIND_NAME: Record<Kind, string> = {
   furniture: "Furniture and interiors",
   fashion: "Fashion",
   food: "Food and drinks",
   beauty: "Beauty and hair",
-  services: "Something else",
+  software: "Software and apps",
+  services: "Professional services",
+  health: "Health and fitness",
+  education: "Education and training",
+  property: "Property",
+  events: "Events and media",
+  other: "Something else",
+};
+/** An example of each kind talking about itself, shown in the empty box. */
+export const KIND_EXAMPLE: Record<Kind, string> = {
+  furniture: "We make sofas and chairs to order in Lagos, for families furnishing a new home.",
+  fashion: "We make ready-to-wear dresses for women who want to look sharp at work.",
+  food: "We cook fresh lunches and cater for offices and small parties.",
+  beauty: "We do natural hair and braids, with evening bookings for busy people.",
+  software: "We make an app that helps small teams hire the right person faster.",
+  services: "We help small companies with their accounts and taxes.",
+  health: "We run small fitness classes for people who are new to the gym.",
+  education: "We teach young adults to code, online and at weekends.",
+  property: "We help families find good homes to rent in Lekki and Ajah.",
+  events: "We plan and film weddings and company events.",
+  other: "We help people with… because…",
+};
+
+/** What a business wants its posts to do. It decides how each post ends. */
+export const GOALS = ["sell", "bookings", "signups", "known"] as const;
+export type Goal = (typeof GOALS)[number];
+export const GOAL_NAME: Record<Goal, string> = {
+  sell: "Sell products",
+  bookings: "Get bookings or enquiries",
+  signups: "Get people to sign up",
+  known: "Get better known",
+};
+
+/** The faces a member of staff can have. Each brings a name, which the owner can change. */
+export const LOOKS = ["woman-4", "woman-1", "woman-3", "woman-2", "man-1", "man-3", "man-4", "man-2"] as const;
+export type Look = (typeof LOOKS)[number];
+export const LOOK_NAME: Record<Look, string> = {
+  "woman-4": "Amara",
+  "woman-1": "Zara",
+  "woman-3": "Grace",
+  "woman-2": "Bisi",
+  "man-1": "Kola",
+  "man-3": "Ken",
+  "man-4": "David",
+  "man-2": "Femi",
 };
 
 export const POST_STATUSES = ["review", "approved", "sent", "published", "failed", "skipped"] as const;
@@ -37,9 +81,20 @@ export const signInSchema = z.object({ email, password: z.string().min(1, "Enter
 export const forgotSchema = z.object({ email });
 export const newPasswordSchema = z.object({ token: z.string().min(20).max(100), password });
 
+export const personNameSchema = z.string().trim().min(2, "Enter your name").max(80, "Keep your name under 80 characters");
+export const businessNameSchema = z.string().trim().min(2, "Enter your business name").max(120, "Keep the name under 120 characters");
+export const codeSchema = z.object({ code: z.string().trim().regex(/^\d{6}$/, "Enter the 6 numbers from the email") });
+export const profileSchema = z.object({ name: personNameSchema });
+export const changePasswordSchema = z.object({ old: z.string().min(1, "Enter the password you use now").max(128, "Keep it under 128 characters"), password });
+/** The password is asked for only once the current address is confirmed. */
+export const changeEmailSchema = z.object({ email, password: z.string().max(128, "Keep it under 128 characters").default("") });
+/** A small square JPEG the browser has already cut and shrunk, as base64. null takes the picture away. */
+export const PHOTO_MAX = 100_000;
+export const photoSchema = z.object({ photo: z.base64("Choose another picture").max(Math.ceil(PHOTO_MAX / 3) * 4, "That picture is too big").nullable() });
+
 export const signUpSchema = z.object({
-  name: z.string().trim().min(2, "Enter your business name").max(120, "Keep the name under 120 characters"),
-  kind: z.enum(KINDS, "Choose what you do"),
+  person: personNameSchema,
+  name: businessNameSchema,
   email,
   password,
   agree: z.literal(true, "Tick the box to agree to the terms"),
@@ -55,7 +110,17 @@ export const hoursSchema = z
   .refine((h) => h.end > h.start, { path: ["end"], message: "The end must be after the start" });
 export type Hours = z.infer<typeof hoursSchema>;
 
-export const sellsSchema = z.string().trim().min(3, "Say a little about what you sell").max(400, "Keep it under 400 characters");
+export const introSchema = z.object({ name: businessNameSchema, kind: z.enum(KINDS, "Choose the closest one"), goal: z.enum(GOALS, "Choose one") });
+export type Intro = z.infer<typeof introSchema>;
+/** "dosinex.com" is what people type, so the https:// is added for them. */
+const website = z
+  .string()
+  .trim()
+  .max(200, "Keep it under 200 characters")
+  .transform((w) => (w && !/^[a-z]+:/i.test(w) ? `https://${w}` : w))
+  .refine((w) => w === "" || (URL.canParse(w) && /^https?:\/\/[^\s/]+\.[^\s/]+/i.test(w)), "Enter a website like dosinex.com");
+export const aboutSchema = z.object({ about: z.string().trim().min(10, "Write a sentence about your business").max(600, "Keep it under 600 characters"), website });
+export const staffNameSchema = z.string().trim().min(2, "Give them a name").max(30, "Keep the name under 30 characters");
 export const captionSchema = z
   .string()
   .trim()
@@ -107,8 +172,15 @@ export const workspaceSchema = z.object({
   /** True when an admin has stopped this account. Everything can be read and nothing can be changed. */
   stopped: z.boolean(),
   freePosts: z.number().int().min(0),
-  business: z.object({ name: z.string(), kind: z.enum(KINDS), sells: z.string() }),
-  social: z.object({ hours: hoursSchema, hoursSet: z.boolean(), paused: z.boolean() }),
+  /** `goal` is null until the owner has introduced the business. */
+  business: z.object({ name: z.string(), kind: z.enum(KINDS), goal: z.enum(GOALS).nullable(), about: z.string(), website: z.string() }),
+  social: z.object({
+    hours: hoursSchema,
+    hoursSet: z.boolean(),
+    paused: z.boolean(),
+    look: z.enum(LOOKS).default(LOOKS[0]),
+    name: z.string().default(LOOK_NAME[LOOKS[0]]),
+  }),
   accounts: z.record(z.enum(PLATFORMS), z.enum(ACCOUNT_STATUSES)),
   salesWaiting: z.boolean(),
   tourSeen: z.boolean(),
@@ -117,3 +189,6 @@ export const workspaceSchema = z.object({
   chat: z.array(z.object({ id: z.string(), from: z.enum(["you", "staff"]), text: z.string() })),
 });
 export type Workspace = z.infer<typeof workspaceSchema>;
+
+/** The signed-in person. `photo` changes with every new picture, so an old copy is never shown. */
+export type Me = { role: "owner" | "admin"; email: string | null; name: string; photo: string | null; confirmed: boolean; confirming: string | null };

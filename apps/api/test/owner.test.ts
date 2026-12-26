@@ -16,7 +16,7 @@ describe("joining and signing in", () => {
   });
 
   it("refuses a second account for one email, whatever the capitals, even at the same moment", async () => {
-    const body = (email: string) => ({ body: { name: "Twice", kind: "food", email, password: "a long password", agree: true } });
+    const body = (email: string) => ({ body: { person: "Ada", name: "Twice", email, password: "a long password", agree: true } });
     const both = await Promise.all([s.call("POST", "/auth/sign-up", body("Twice@Example.com")), s.call("POST", "/auth/sign-up", body("twice@example.com"))]);
     expect(both.map((r) => r.status).sort()).toEqual([201, 409]);
     const { rows } = await s.db.pool.query("select count(*)::int as n from businesses where name = 'Twice'");
@@ -24,7 +24,7 @@ describe("joining and signing in", () => {
   });
 
   it("says which field is wrong", async () => {
-    const r = await s.call("POST", "/auth/sign-up", { body: { name: "Ada", kind: "food", email: "ada", password: "a long password", agree: true } });
+    const r = await s.call("POST", "/auth/sign-up", { body: { person: "Ada", name: "Ada", email: "ada", password: "a long password", agree: true } });
     expect(r).toEqual({ status: 400, body: { error: "Enter an email like ada@example.com", field: "email" } });
   });
 
@@ -120,7 +120,7 @@ describe("one business and another", () => {
   it("never meet through the screens", async () => {
     const a = await s.signUp("Shop A");
     const b = await s.signUp("Shop B");
-    await s.act(a.token, { type: "business.sells", sells: "Only A sells this" });
+    await s.act(a.token, { type: "business.about", about: "Only A does this kind of work", website: "" });
     expect(JSON.stringify(await s.open(b.token))).not.toContain("Only A");
     expect((await s.open(b.token)).posts[0]!.status).toBe("review");
   });
@@ -138,7 +138,7 @@ describe("one business and another", () => {
       expect((await tx.query("select 1 from businesses")).rowCount).toBe(1);
     });
     await expect(s.db.business(b, (tx) => tx.query("insert into messages (business_id, n, from_who, text) values ($1, 0, 'you', 'x')", [a]))).rejects.toThrow(/row-level security/);
-    for (const sql of ["select * from users", "select * from sessions", "update businesses set free_posts = 99", "delete from events", "update events set said = ''"])
+    for (const sql of ["select * from users", "select * from emails", "select * from email_codes", "select * from sessions", "update businesses set free_posts = 99", "delete from events", "update events set said = ''"])
       await expect(s.db.business(b, (tx) => tx.query(sql)), sql).rejects.toThrow(/permission denied/);
   });
 });

@@ -17,7 +17,18 @@ import { z } from "zod";
 import { CONFIG, type Config } from "./config";
 import { Db } from "./db";
 
-export type Person = { id: string; role: "owner" | "admin"; businessId: string | null; email: string | null };
+export type Person = {
+  id: string;
+  role: "owner" | "admin";
+  businessId: string | null;
+  email: string | null;
+  name: string;
+  photo: string | null;
+  /** An owner has confirmed their email. An admin has entered the code on this device. */
+  confirmed: boolean;
+  /** The address the newest code went to, while it still matters. */
+  confirming: string | null;
+};
 type Asked = Request & { person?: Person };
 export const hash = (secret: string) => createHash("sha256").update(secret).digest();
 
@@ -61,12 +72,15 @@ export const Me = createParamDecorator((_: unknown, at: ExecutionContext) => at.
 @Injectable()
 export class Gate implements CanActivate {
   private readonly key: Buffer;
+  /** With emails off nobody could get a code, so nobody is asked for one. */
+  private readonly asks: boolean;
   constructor(
     @Inject(Reflector) private readonly reflect: Reflector,
     @Inject(Db) private readonly db: Db,
     @Inject(CONFIG) config: Config,
   ) {
     this.key = hash(config.WEB_KEY);
+    this.asks = !!config.RESEND_API_KEY;
   }
 
   async canActivate(at: ExecutionContext) {
@@ -79,14 +93,17 @@ export class Gate implements CanActivate {
     const token = req.get("authorization")?.replace(/^Bearer /, "");
     if (!token) throw new No(401, "Sign in first.");
     const { rows } = await this.db.pool.query<Person>(
-      `select u.id, u.role, u.business_id as "businessId", u.email
-       from sessions s join users u on u.id = s.user_id
+      `select u.id, u.role, u.business_id as "businessId", u.email, u.name, extract(epoch from u.photo_at)::text as photo,
+         (not $2 or u.email is null or case u.role when 'admin' then s.confirmed_at else u.verified_at end is not null) as confirmed,
+         case when c.email is distinct from u.email or u.verified_at is null then c.email end as confirming
+       from sessions s join users u on u.id = s.user_id left join email_codes c on c.user_id = u.id
        where s.token_hash = $1 and s.expires_at > now() and u.removed_at is null`,
-      [hash(token)],
+      [hash(token), this.asks],
     );
     const person = rows[0];
     if (!person) throw new No(401, "Your sign-in has ended. Sign in again.");
     if (who !== "signed-in" && person.role !== who) throw new No(403, who === "admin" ? "This page is for 10rota admins." : "Admins don’t have a business of their own.");
+    if (who === "admin" && !person.confirmed) throw new No(403, "Enter the code we emailed you first.", "code");
     req.person = person;
     return true;
   }

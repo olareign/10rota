@@ -7,6 +7,7 @@ import { Auth, AuthController } from "./auth";
 import { CONFIG, type Config } from "./config";
 import { Db } from "./db";
 import { For, Gate, Problems } from "./http";
+import { Mail } from "./mail";
 import { WorkspaceController, Workspaces } from "./workspace";
 
 @Controller("health")
@@ -38,6 +39,7 @@ class App {
       providers: [
         { provide: CONFIG, useValue: config },
         Db,
+        Mail,
         Auth,
         Workspaces,
         Admin,
@@ -53,7 +55,8 @@ class App {
 export async function start(config: Config) {
   const app = await NestFactory.create<NestExpressApplication>(App.with(config), { logger: ["error", "warn"] });
   app.disable("x-powered-by");
-  app.useBodyParser("json", { limit: "32kb" });
+  // Room for a profile picture. Every other field has its own, much smaller limit.
+  app.useBodyParser("json", { limit: "150kb" });
   app.enableShutdownHooks();
   await app.listen(config.PORT);
   return app;

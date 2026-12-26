@@ -46,7 +46,7 @@ describe("businesses", () => {
     await s.act(token, { type: "post.approve", id: "p1", version: 1 });
     const page = await find("fresh bak");
     expect(page).toMatchObject({ total: 1, page: 1, totalPages: 1 });
-    expect(page.items[0]).toMatchObject({ name: "Fresh Bakery", email, approved: 1, posts: 3, freePosts: 3, stopped: false });
+    expect(page.items[0]).toMatchObject({ name: "Fresh Bakery", person: "Ada Obi", confirmed: true, introduced: false, email, approved: 1, posts: 3, freePosts: 3, stopped: false });
     const one = await s.call("GET", `/admin/businesses/${page.items[0].id}`, { token: boss.token });
     expect(one.body.activity.map((a: { text: string }) => a.text)).toEqual(["Approved a post"]);
     expect(JSON.stringify(one.body)).not.toContain("private question");
@@ -111,10 +111,13 @@ describe("businesses", () => {
 });
 
 describe("a forgotten password", () => {
-  it("reaches the admin, whose link works once and signs everyone else out", async () => {
+  it("reaches the admin when the email can’t go, whose link works once and signs everyone else out", async () => {
     const { token, email } = await s.signUp("Forgetful");
+    s.post.box.answer = 422;
     expect((await s.call("POST", "/auth/forgot", { body: { email } })).status).toBe(204);
     expect((await s.call("POST", "/auth/forgot", { body: { email: "nobody@example.com" } })).status).toBe(204);
+    await expect.poll(async () => (await find("Forgetful", "&filter=password")).total).toBe(1);
+    s.post.box.answer = 200;
     const { id } = (await find("Forgetful", "&filter=password")).items[0];
     const old = (await change(id, { type: "password_link" })).body.link.split("#")[1];
     const link = (await change(id, { type: "password_link" })).body.link.split("#")[1];
@@ -145,7 +148,7 @@ describe("settings and history", () => {
 describe("starting up", () => {
   it("runs each migration once, even from two servers", async () => {
     await Promise.all([migrate(s.url), migrate(s.url)]);
-    expect((await s.db.pool.query("select count(*)::int as n from migrations")).rows[0].n).toBe(1);
+    expect((await s.db.pool.query("select count(*)::int as n from migrations")).rows[0].n).toBe(2);
   });
   it("refuses missing secrets and never repeats their value", () => {
     expect(() => readConfig({ DATABASE_URL: "postgres://x", WEB_KEY: "short-secret", WEB_URL: "http://a.test" })).toThrow(/WEB_KEY/);

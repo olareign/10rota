@@ -2,6 +2,7 @@ import { Body, Controller, Get, HttpCode, Inject, Injectable, Param, Post, Query
 import {
   ADMIN_PAGE,
   DID,
+  DID_BEFORE,
   adminActionSchema,
   businessQuery,
   historyQuery,
@@ -9,13 +10,14 @@ import {
   type BusinessDetail,
   type BusinessFilter,
   type BusinessRow,
+  type EmailRow,
   type HistoryRow,
   type Overview,
   type Page,
   type Settings,
 } from "@10rota/shared";
 import { z } from "zod";
-import { passwordLink } from "./auth";
+import { Auth, passwordLink } from "./auth";
 import { CONFIG, type Config } from "./config";
 import { Db, type Tx } from "./db";
 import { For, Me, No, read, type Person } from "./http";
@@ -23,7 +25,8 @@ import { For, Me, No, read, type Person } from "./http";
 const USED = "(select count(*)::int from posts p where p.business_id = b.id and p.status in ('approved','sent','published','failed'))";
 /** Real businesses only. Samples are counted on the overview and never listed. */
 const FROM = "from businesses b join users u on u.business_id = b.id where not b.demo";
-const ROW = `b.id, b.name, b.kind, u.email, b.created_at as joined, b.seen_at as seen,
+const EMAIL_FAILED = "exists (select from emails e where e.user_id = u.id and e.status = 'failed' and e.id = (select max(id) from emails where user_id = u.id))";
+const ROW = `b.id, b.name, b.kind, u.name as person, u.email, u.verified_at is not null as confirmed, b.goal is not null as introduced, b.created_at as joined, b.seen_at as seen,
   b.stopped_at is not null as stopped, b.removed_at is not null as removed, b.free_posts as "freePosts", ${USED} as approved,
   (select count(*)::int from posts p where p.business_id = b.id) as posts,
   (select count(*)::int from leads l where l.business_id = b.id) as leads,
@@ -34,6 +37,9 @@ const ONLY: Record<BusinessFilter, string> = {
   new: `${HERE} and b.created_at > now() - interval '7 days'`,
   waiting: `${HERE} and b.sales_waiting_at is not null`,
   used_up: `${HERE} and ${USED} >= b.free_posts`,
+  unconfirmed: `${HERE} and u.verified_at is null`,
+  halfway: `${HERE} and b.goal is null`,
+  emails: `${HERE} and ${EMAIL_FAILED}`,
   password: `${HERE} and u.forgot_at is not null`,
   stopped: `${HERE} and b.stopped_at is not null`,
   removed: "b.removed_at is not null",
@@ -50,6 +56,7 @@ export class Admin {
   constructor(
     @Inject(Db) private readonly db: Db,
     @Inject(CONFIG) private readonly config: Config,
+    @Inject(Auth) private readonly auth: Auth,
   ) {}
 
   async overview(): Promise<Overview> {
@@ -61,16 +68,17 @@ export class Admin {
          count(*) filter (where ${ONLY.waiting} and b.sales_contacted_at is null)::int as waiting,
          count(*) filter (where ${ONLY.password})::int as password,
          count(*) filter (where ${ONLY.used_up})::int as used_up,
+         count(*) filter (where ${ONLY.emails})::int as emails,
          (select count(*)::int from businesses d where d.demo and d.created_at > now() - interval '1 day') as "samplesToday"
        ${FROM}`,
     );
-    const { waiting, password, used_up, ...rest } = rows[0];
-    return { ...rest, attention: { waiting, password, used_up } };
+    const { waiting, password, used_up, emails, ...rest } = rows[0];
+    return { ...rest, emailsOn: !!this.config.RESEND_API_KEY, attention: { waiting, password, used_up, emails } };
   }
 
   async businesses(input: unknown): Promise<Page<BusinessRow>> {
     const { search, filter, sort, page } = read(businessQuery, input);
-    const where = `${FROM} and ${ONLY[filter]} and (b.name ilike $1 or u.email ilike $1)`;
+    const where = `${FROM} and ${ONLY[filter]} and (b.name ilike $1 or u.name ilike $1 or u.email ilike $1)`;
     const total = await this.db.pool.query<{ n: number }>(`select count(*)::int as n ${where}`, [like(search)]);
     const { rows } = await this.db.pool.query<BusinessRow>(`select ${ROW} ${where} order by ${SORT[sort]}, b.id limit $2 offset $3`, [like(search), ADMIN_PAGE, (page - 1) * ADMIN_PAGE]);
     return paged(rows, total.rows[0]!.n, page);
@@ -85,12 +93,14 @@ export class Admin {
       Object.entries(DID).flatMap(([action, words]) => (words ? [] : [action])),
     ]);
     const history = await this.db.pool.query<HistoryRow>(`select ${HISTORY} where h.business_id = $1 order by h.id desc limit 20`, [rows[0].id]);
-    return { ...rows[0], activity: activity.rows.map((e) => ({ at: e.at, text: DID[e.action as keyof typeof DID] ?? e.action })), history: history.rows };
+    const emails = await this.db.pool.query<EmailRow>("select e.at, e.kind, e.status from emails e join users u on u.id = e.user_id where u.business_id = $1 order by e.id desc limit 10", [rows[0].id]);
+    return { ...rows[0], activity: activity.rows.map((e) => ({ at: e.at, text: DID[e.action as keyof typeof DID] ?? DID_BEFORE[e.action] ?? e.action })), history: history.rows, emails: emails.rows };
   }
 
   async change(admin: Person, input: string, body: unknown): Promise<{ said: string; link?: string }> {
     const action = read(adminActionSchema, body);
     const id = read(z.uuid("This business isn’t here."), input);
+    if (action.type === "confirm_email") return this.sendCode(admin, id);
     return this.db.system(async (tx) => {
       const { rows } = await tx.query(
         `select b.free_posts, b.stopped_at, b.removed_at, b.sales_waiting_at, b.sales_contacted_at, u.id as user_id ${FROM} and b.id = $1 for update of b, u`,
@@ -134,6 +144,19 @@ export class Admin {
           return done("Removed the business", "Business removed.");
       }
     });
+  }
+
+  /** Sends the owner a new code. It goes out after the note about it is saved. */
+  private async sendCode(admin: Person, id: string) {
+    const user = await this.db.system(async (tx) => {
+      const { rows } = await tx.query<{ id: string; verified: boolean }>(`select u.id, u.verified_at is not null as verified ${FROM} and b.id = $1 and ${HERE}`, [id]);
+      if (!rows[0]) throw new No(404, "This business isn’t here.");
+      if (rows[0].verified) throw new No(409, "Their email is already confirmed.");
+      await this.note(tx, admin, id, "Sent a new code to confirm their email");
+      return rows[0];
+    });
+    await this.auth.sendCode(user.id);
+    return { said: "Code sent." };
   }
 
   async history(input: unknown): Promise<Page<HistoryRow>> {

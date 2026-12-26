@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, it } from "vitest";
 import { server } from "./server";
 
 let s: Awaited<ReturnType<typeof server>>;
-beforeAll(async () => void (s = await server("on")));
+beforeAll(async () => void (s = await server({ limits: "on" })));
 afterAll(() => s?.stop());
 
 it("slows down one visitor who keeps trying, and nobody else", async () => {

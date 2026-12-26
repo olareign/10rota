@@ -1,4 +1,4 @@
-import { FREE_POSTS, type Kind, type Lead, type Post, type Workspace } from "./schema";
+import { FREE_POSTS, LOOKS, LOOK_NAME, type Goal, type Kind, type Lead, type Post, type Workspace } from "./schema";
 
 /* Starter ideas for each kind of business. The AI takes over this job later through `nextIdea`; until then the words
    here never claim a price, a discount or a promise the owner hasn't made. */
@@ -6,7 +6,7 @@ import { FREE_POSTS, type Kind, type Lead, type Post, type Workspace } from "./s
 type Idea = Pick<Post, "topic" | "caption" | "image" | "imageAlt" | "why">;
 type Business = Workspace["business"];
 
-const IDEAS: Record<Kind, readonly ((name: string) => Idea)[]> = {
+const IDEAS: Record<Exclude<Kind, "other">, readonly ((name: string) => Idea)[]> = {
   furniture: [
     (n) => ({
       topic: "A seat with character",
@@ -129,10 +129,143 @@ const IDEAS: Record<Kind, readonly ((name: string) => Idea)[]> = {
       why: "The answers tell you what to offer.",
     }),
   ],
+  software: [
+    (n) => ({
+      topic: "The job nobody enjoys",
+      caption: `Every team has one job nobody wants to do.\n\nWhat’s yours? Tell us below.\n\n${n}\n#WorkSmarter #SmallBusiness #Software`,
+      image: "/photos/services-3.jpg",
+      imageAlt: "A team meeting around a long table",
+      why: "The answers show you which problem to talk about next.",
+    }),
+    (n) => ({
+      topic: "Before you try a new tool",
+      caption: `Three things to check before you try a new tool:\n\n1. Which job will it take off your hands?\n2. Who on the team will use it first?\n3. Can you try it before you pay?\n\nSave this for later.\n\n${n}\n#TechTips #SmallBusiness`,
+      image: "/photos/services-2.jpg",
+      imageAlt: "Someone handing over a document and a pen",
+      why: "Helpful tips build trust before people sign up.",
+    }),
+    (n) => ({
+      topic: "Built from real conversations",
+      caption: `The best ideas come from the people who use it every day.\n\nWhat’s one thing you wish your tools did better?\n\n${n}\n#ProductTeam #Feedback`,
+      image: "/photos/services-1.jpg",
+      imageAlt: "Two people shaking hands across a table",
+      why: "It starts conversations with the people you want to help.",
+    }),
+  ],
+  health: [
+    (n) => ({
+      topic: "Start small",
+      caption: `Ten minutes today beats an hour someday.\n\nWhat small thing will you do for yourself today?\n\n${n}\n#HealthyHabits #StartSmall`,
+      image: "/photos/food-1.jpg",
+      imageAlt: "A bowl of vegetables and grains with fresh ingredients around it",
+      why: "An easy question gets people talking.",
+    }),
+    (n) => ({
+      topic: "Make a habit stick",
+      caption: `Three ways to make a new habit stick:\n\n1. Do it at the same time each day\n2. Start smaller than you think\n3. Tell someone you’re doing it\n\nSave this one.\n\n${n}\n#Wellbeing #Habits`,
+      image: "/photos/services-3.jpg",
+      imageAlt: "A group of people around a long table",
+      why: "Helpful tips get saved, so people come back to you.",
+    }),
+    (n) => ({
+      topic: "Time to rest",
+      caption: `Rest is part of the work.\n\nHow do you switch off at the end of the day?\n\n${n}\n#Rest #SelfCare`,
+      image: "/photos/beauty-1.jpg",
+      imageAlt: "A woman relaxing with her eyes closed",
+      why: "Everyone has an answer to this question.",
+    }),
+  ],
+  education: [
+    (n) => ({
+      topic: "One new thing",
+      caption: `If you could learn one new thing this year, what would it be?\n\nTell us below.\n\n${n}\n#KeepLearning #NewSkills`,
+      image: "/photos/services-3.jpg",
+      imageAlt: "People learning together around a long table",
+      why: "The answers tell you what to teach next.",
+    }),
+    (n) => ({
+      topic: "Learn it and keep it",
+      caption: `Three ways to remember what you learn:\n\n1. Say it in your own words\n2. Try it the same day\n3. Teach it to a friend\n\nSave this for later.\n\n${n}\n#StudyTips #Learning`,
+      image: "/photos/services-2.jpg",
+      imageAlt: "Someone handing over a page of notes and a pen",
+      why: "Helpful tips get saved and shared.",
+    }),
+    (n) => ({
+      topic: "It’s never too late",
+      caption: `Someone you know is ready to start again.\n\nTag them.\n\n${n}\n#NeverTooLate #Education`,
+      image: "/photos/services-1.jpg",
+      imageAlt: "Two people shaking hands across a table",
+      why: "Tagging a friend brings new people to your page.",
+    }),
+  ],
+  property: [
+    (n) => ({
+      topic: "What makes a home",
+      caption: `Big kitchen or quiet garden?\n\nPick one and tell us why.\n\n${n}\n#HomeSearch #Property`,
+      image: "/photos/furniture-2.jpg",
+      imageAlt: "A living room with a terracotta wall and a cream sofa",
+      why: "Two choices get more replies than an open question.",
+    }),
+    (n) => ({
+      topic: "Before you view a home",
+      caption: `Viewing a home? Check three things first:\n\n1. How the light falls\n2. The noise with the windows open\n3. The journey at the time you’d travel\n\nSave this for later.\n\n${n}\n#HomeTips #Renting`,
+      image: "/photos/furniture-3.jpg",
+      imageAlt: "A bright room with a blue sofa under two framed pictures",
+      why: "Helpful tips build trust before people call.",
+    }),
+    (n) => ({
+      topic: "The right key",
+      caption: `Finding the right place starts with a good conversation.\n\nWhat’s the one thing your next home must have?\n\n${n}\n#NewHome #Property`,
+      image: "/photos/services-1.jpg",
+      imageAlt: "Two people shaking hands across a table",
+      why: "The answers tell you what people are looking for.",
+    }),
+  ],
+  events: [
+    (n) => ({
+      topic: "The moment you remember",
+      caption: `Think of the best event you’ve been to.\n\nWhat made it special? Tell us below.\n\n${n}\n#EventPlanning #Celebrate`,
+      image: "/photos/food-3.jpg",
+      imageAlt: "Several dishes shared on one table at a gathering",
+      why: "People love telling these stories.",
+    }),
+    (n) => ({
+      topic: "Plan without the stress",
+      caption: `Planning something? Start with three things:\n\n1. The date\n2. The number of people\n3. The one moment that matters most\n\nSave this for later.\n\n${n}\n#EventTips #Planning`,
+      image: "/photos/services-2.jpg",
+      imageAlt: "Someone handing over a plan and a pen",
+      why: "It finds people with an event coming up.",
+    }),
+    (n) => ({
+      topic: "Who’s coming?",
+      caption: `Small and close, or big and loud?\n\nPick a side.\n\n${n}\n#PartyTime #Events`,
+      image: "/photos/services-3.jpg",
+      imageAlt: "A group of people around a long table",
+      why: "Two choices get more replies than an open question.",
+    }),
+  ],
 };
 
+/** The last line, chosen by what the owner wants from their posts. */
+const ENDING: Record<Goal, string> = {
+  sell: "Want one? Send us a message.",
+  bookings: "Ready to book, or have a question? Send us a message.",
+  signups: "Want to try it? Send us a message and we’ll get you started.",
+  known: "Follow us for more.",
+};
+function ideasFor({ kind, name, goal }: Pick<Business, "kind" | "name" | "goal">): Idea[] {
+  // "Something else" gets the general ideas, which suit any business.
+  return IDEAS[kind === "other" ? "services" : kind].map((make) => {
+    const idea = make(name);
+    if (!goal || (goal !== "known" && /message/i.test(idea.caption))) return idea;
+    // Between the words and the name with its tags.
+    const at = idea.caption.lastIndexOf(`\n\n${name}\n`);
+    return { ...idea, caption: `${idea.caption.slice(0, at)}\n\n${ENDING[goal]}${idea.caption.slice(at)}` };
+  });
+}
+
 export function nextIdea(business: Business, after?: Pick<Post, "topic">): Idea {
-  const ideas = IDEAS[business.kind].map((make) => make(business.name));
+  const ideas = ideasFor(business);
   const at = after ? ideas.findIndex((i) => i.topic === after.topic) : -1;
   return ideas[(at + 1) % ideas.length]!;
 }
@@ -161,22 +294,27 @@ const makePost = (id: string, idea: Idea, now: Date, days: number, more: Partial
 /** Working days until the owner chooses their own. */
 export const FIRST_HOURS: Workspace["social"]["hours"] = { days: [1, 2, 3, 4, 5], start: "09:00", end: "17:00" };
 
-/** A new business opens to three finished posts: one for today and two to follow. */
-export function newWorkspace(business: Omit<Business, "sells">, now: Date, freePosts = FREE_POSTS): Workspace {
-  const b = { ...business, sells: "" };
-  const ideas = IDEAS[b.kind].slice(0, 3).map((make) => make(b.name));
+/** Three finished posts: one for today and two to follow. */
+export const firstPosts = (business: Pick<Business, "kind" | "name" | "goal">, now: Date) =>
+  ideasFor(business)
+    .slice(0, 3)
+    .map((idea, i) => makePost(`p${i + 1}`, idea, now, i));
+
+/** A new business opens to three finished posts, made again once the owner has introduced it. */
+export function newWorkspace({ name, kind = "other", goal = null }: { name: string; kind?: Kind; goal?: Goal | null }, now: Date, freePosts = FREE_POSTS): Workspace {
+  const business: Business = { name, kind, goal, about: "", website: "" };
   return {
     v: 1,
     demo: false,
     rev: 0,
     stopped: false,
     freePosts,
-    business: b,
-    social: { hours: FIRST_HOURS, hoursSet: false, paused: false },
+    business,
+    social: { hours: FIRST_HOURS, hoursSet: false, paused: false, look: LOOKS[0], name: LOOK_NAME[LOOKS[0]] },
     accounts: { instagram: "off", facebook: "off", tiktok: "off" },
     salesWaiting: false,
     tourSeen: false,
-    posts: ideas.map((idea, i) => makePost(`p${i + 1}`, idea, now, i)),
+    posts: firstPosts(business, now),
     leads: [],
     chat: [],
   };
@@ -186,8 +324,8 @@ const hours = (now: Date, h: number) => new Date(now.getTime() + h * 3_600_000).
 
 /** The sample business. People and messages are made up. It shows every status, so every screen can be tried. */
 export function demoWorkspace(now: Date): Workspace {
-  const b: Business = { name: "Ada Homes", kind: "furniture", sells: "Sofas, chairs and tables, made to order in Lagos." };
-  const f = IDEAS.furniture.map((make) => make(b.name));
+  const b: Business = { name: "Ada Homes", kind: "furniture", goal: "sell", about: "We make sofas, chairs and tables to order in Lagos, for families furnishing a new home.", website: "https://adahomes.example" };
+  const f = ideasFor(b);
   const past = (id: string, idea: Idea, days: number, more: Partial<Post>) => {
     const p = makePost(id, idea, now, 0, more);
     const out = new Date(now.getTime() - days * DAY);
@@ -214,7 +352,7 @@ export function demoWorkspace(now: Date): Workspace {
     stopped: false,
     freePosts: FREE_POSTS,
     business: b,
-    social: { hours: { days: [1, 2, 3, 4, 5, 6], start: "09:00", end: "17:00" }, hoursSet: true, paused: false },
+    social: { hours: { days: [1, 2, 3, 4, 5, 6], start: "09:00", end: "17:00" }, hoursSet: true, paused: false, look: "woman-4", name: "Amara" },
     accounts: { instagram: "on", facebook: "on", tiktok: "expired" },
     salesWaiting: false,
     tourSeen: false,

@@ -11,6 +11,9 @@ export const BUSINESS_FILTERS = {
   new: "Joined this week",
   waiting: "On the waiting list",
   used_up: "Free posts used up",
+  unconfirmed: "Email not confirmed",
+  halfway: "Stopped halfway",
+  emails: "Email didn’t go out",
   password: "Forgot password",
   stopped: "Stopped",
   removed: "Removed",
@@ -42,6 +45,7 @@ export const adminActionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("open") }),
   z.object({ type: z.literal("contacted") }),
   z.object({ type: z.literal("password_link") }),
+  z.object({ type: z.literal("confirm_email") }),
   z.object({ type: z.literal("remove") }),
 ]);
 export type AdminAction = z.infer<typeof adminActionSchema>;
@@ -59,19 +63,32 @@ export const DID: Record<Action["type"], string> = {
   "lead.reply": "Replied to a lead",
   "staff.pause": "Paused or started their staff",
   "staff.hours": "Changed working hours",
-  "business.sells": "Said what they sell",
+  "staff.look": "Chose a face for their staff",
+  "business.intro": "Introduced their business",
+  "business.about": "Wrote about their business",
   "account.set": "Connected or disconnected an account",
   "sales.wait": "Joined the waiting list for the sales manager",
   "tour.seen": "",
   ask: "",
 };
 
+/** What earlier versions wrote, still shown in words. */
+export const DID_BEFORE: Record<string, string> = { "business.sells": "Said what they sell" };
+
+export const EMAIL_NAME = { code: "Code to confirm their email", reset: "Link to choose a new password", password_changed: "Notice that their password changed", email_changed: "Notice that their email changed" } as const;
+export type EmailKind = keyof typeof EMAIL_NAME;
+export type EmailRow = { at: string; kind: EmailKind; status: "sending" | "sent" | "failed" };
+
 export type Page<T> = { items: T[]; total: number; page: number; pageSize: number; totalPages: number };
 export type BusinessRow = {
   id: string;
   name: string;
   kind: Kind;
+  person: string;
   email: string;
+  confirmed: boolean;
+  /** Has said what the business is and what it wants. */
+  introduced: boolean;
   joined: string;
   seen: string;
   stopped: boolean;
@@ -85,12 +102,13 @@ export type BusinessRow = {
   forgotPassword: boolean;
 };
 export type HistoryRow = { id: string; at: string; who: string; business: string | null; text: string };
-export type BusinessDetail = BusinessRow & { activity: { at: string; text: string }[]; history: HistoryRow[] };
+export type BusinessDetail = BusinessRow & { activity: { at: string; text: string }[]; history: HistoryRow[]; emails: EmailRow[] };
 export type Overview = {
   businesses: number;
   thisWeek: number;
   hereThisWeek: number;
   approved: number;
   samplesToday: number;
-  attention: { waiting: number; password: number; used_up: number };
+  emailsOn: boolean;
+  attention: { waiting: number; password: number; used_up: number; emails: number };
 };

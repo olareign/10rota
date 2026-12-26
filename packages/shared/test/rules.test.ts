@@ -121,6 +121,32 @@ describe("leads, staff and setup", () => {
   });
 });
 
+describe("introducing a business", () => {
+  const intro = { type: "business.intro", name: "Dosinex", kind: "software", goal: "signups" } as const;
+  it("makes the first posts again to fit, and ends them with what the owner wants", () => {
+    const ws = run(newWorkspace({ name: "New" }, now), intro);
+    expect(ws.business).toMatchObject({ name: "Dosinex", kind: "software", goal: "signups" });
+    expect(ws.posts[0]!.topic).toBe("The job nobody enjoys");
+    expect(ws.posts[0]!.caption).toMatch(/get you started\.\n\nDosinex\n#/);
+    expect(ws.posts.every((p) => !/sell|buy/i.test(p.caption))).toBe(true);
+  });
+  it("never touches a post the owner has worked on", () => {
+    const mine = run(fresh(), { type: "post.approve", id: "p1", version: 1 });
+    expect(run(mine, intro).posts).toBe(mine.posts);
+  });
+  it("asks for a real sentence and a real website", () => {
+    const say = (about: string, website = "") => act(fresh(), { type: "business.about", about, website }, now);
+    expect(say("Hi").ok).toBe(false);
+    for (const bad of ["not a site", "javascript:alert(1)", "https://"]) expect(say("We help teams hire faster", bad).ok, bad).toBe(false);
+    const good = say("We help teams hire faster", "dosinex.com");
+    expect(good.ok && good.ws.business.website).toBe("https://dosinex.com");
+  });
+  it("lets the owner choose a face and a name for their staff", () => {
+    expect(run(fresh(), { type: "staff.look", look: "man-1", name: " Kola " }).social).toMatchObject({ look: "man-1", name: "Kola" });
+    expect(act(fresh(), { type: "staff.look", look: "man-1", name: " " }, now).ok).toBe(false);
+  });
+});
+
 describe("records and dates", () => {
   it("builds workspaces that match the schema", () => {
     for (const kind of KINDS) expect(workspaceSchema.safeParse(newWorkspace({ name: "Shop", kind }, now)).success).toBe(true);
@@ -134,9 +160,9 @@ describe("records and dates", () => {
     expect(showTimeLeft("2026-12-26T09:00:00Z", now)).toBe("Time to reply has ended");
   });
   it("checks a sign-up", () => {
-    const good = { name: "Ada Homes", kind: "food", email: " ada@example.com ", password: "long enough pw", agree: true };
+    const good = { person: "Ada Obi", name: "Ada Homes", email: " ada@example.com ", password: "long enough pw", agree: true };
     expect(signUpSchema.parse(good).email).toBe("ada@example.com");
-    for (const bad of [{ name: "A" }, { kind: "cars" }, { email: "ada@" }, { password: "short" }, { agree: false }])
+    for (const bad of [{ name: "A" }, { person: "" }, { email: "ada@" }, { password: "short" }, { agree: false }])
       expect(signUpSchema.safeParse({ ...good, ...bad }).success).toBe(false);
   });
 });
