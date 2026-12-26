@@ -17,7 +17,7 @@ import "@/styles/landing.css";
 export const revalidate = 60;
 
 const STAFF = [
-  { icon: "image-48", title: "Posts made for you", text: "Words and pictures about what you sell, ready each day." },
+  { icon: "image-48", title: "Posts made for you", text: "Words and pictures about your business, ready each day." },
   { icon: "shield-checkmark-48", title: "You approve first", text: "Read it, change it or ask for another. Then it goes out." },
   { icon: "person-heart-48", title: "Buyers spotted", text: "See who wants to buy, with a reply ready to send." },
   { icon: "briefcase-48", title: "Sales manager", text: "Follows up and books meetings. Coming next." },
@@ -84,7 +84,7 @@ export default async function Landing() {
           <ShiftPath way="down" />
           <div data-rv="l">
             <h2>Posts that look like your business</h2>
-            <p>Tell us what you sell. Your first post is ready in under a minute.</p>
+            <p>Tell us about your business. Your first post is ready in under a minute.</p>
           </div>
           <div className="fan" data-fan>
             {POSTS.map((p) => (

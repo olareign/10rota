@@ -5,7 +5,7 @@ import { Art } from "@/components/ui";
 import { Ring, ShiftPath, Shifts } from "./backdrop";
 
 const STEPS = [
-  { icon: "building-store-24", title: "Tell us what you sell", text: "Your business name and one sentence. That’s enough." },
+  { icon: "building-store-24", title: "Tell us about you", text: "Your business name and one sentence. That’s enough." },
   { icon: "shield-checkmark-48", title: "Approve your first post", text: "It’s waiting when you arrive. Change anything you like." },
   { icon: "person-heart-48", title: "Reply to your buyers", text: "Connect your accounts, and people who want to buy show up." },
 ];

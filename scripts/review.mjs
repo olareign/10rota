@@ -422,6 +422,16 @@ const flows = [
     await page.goto(`${URL}/app/posts/missing`);
     await see("This post isn’t here");
   }),
+  flow("Landing: the moving picture fits a tablet, and sits beside the words from 1024", {}, async ({ page }) => {
+    const boxes = () => page.evaluate(() => [".win", ".pitch"].map((q) => { const { left, right, top, bottom } = document.querySelector(q).getBoundingClientRect(); return { left, right, top, bottom }; }));
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await page.goto(URL);
+    const [tablet] = await boxes();
+    is(tablet.left >= 0 && tablet.right <= 768, "The window is cut off on a tablet");
+    await page.setViewportSize({ width: 1024, height: 768 });
+    const [win, words] = await boxes();
+    is(win.left > words.right - 20 && win.bottom <= 768, "At 1024 the window isn’t beside the words");
+  }),
   flow("Landing plays, pauses, and shows every section", { motion: "no-preference" }, async ({ page, tap }) => {
     await page.goto(URL, { waitUntil: "networkidle" });
     for (const n of [2, 3, 0]) {
