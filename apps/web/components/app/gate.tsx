@@ -14,7 +14,7 @@ export const Gate = ({ children }: { children: ReactNode }) => (
         </Link>
         <ThemeButton />
       </div>
-      {children}
+      <div className="gate-body">{children}</div>
     </main>
     <aside className="gate-art">
       <Image src="/photos/shop.jpg" alt="" fill sizes="50vw" priority />

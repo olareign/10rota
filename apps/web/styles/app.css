@@ -109,7 +109,10 @@ dialog.tour::backdrop { background: none; }
 
 .gate { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 100dvh; }
 .gate-form { width: 100%; max-width: 520px; margin: 0 auto; padding: 24px var(--gutter) 60px; display: grid; gap: 22px; align-content: start; }
+/* The form sits in the middle. The space below matches the logo's row above it, so the middle is the screen's own. */
+.gate .gate-form { grid-template-rows: auto 1fr; padding-bottom: 100px; }
 .gate-form.solo { max-width: 640px; }
+.gate-body { align-self: center; display: grid; gap: 22px; }
 .gate-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
 .gate-art { position: sticky; top: 0; height: 100dvh; overflow: hidden; border-radius: 40px 0 0 40px; background: var(--tint); }
 .gate-art > img { object-fit: cover; }

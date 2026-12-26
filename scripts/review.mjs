@@ -108,6 +108,9 @@ async function inspect(page, phone) {
       if (e.scrollWidth > e.clientWidth + 1 && e.tagName !== "INPUT" && e.tagName !== "SELECT") bad.push(`Words cut off: ${name(e)}`);
       if (phone && e.matches("input, select") && parseFloat(getComputedStyle(e).fontSize) < 16) bad.push(`Phone will zoom in: ${name(e)}`);
     }
+    const form = document.querySelector(".gate-body")?.getBoundingClientRect();
+    const off = form && form.height < innerHeight - 220 ? Math.round(form.top + form.height / 2 - innerHeight / 2) : 0;
+    if (Math.abs(off) > 30) bad.push(`The form is ${off}px off the middle of the screen`);
     for (const i of document.images) if (i.complete && !i.naturalWidth) bad.push(`Picture missing: ${i.src}`);
     const found = await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"] });
     for (const v of found.violations) for (const n of v.nodes.slice(0, 3)) bad.push(`${v.help}: ${n.target.join(" ")} ${(n.any[0]?.message ?? "").slice(0, 150)}`);
