@@ -34,7 +34,7 @@ const run = (name, cmd, cwd = root) =>
     });
   });
 
-await rm(OUT, { recursive: true, force: true });
+if (!only) await rm(OUT, { recursive: true, force: true });
 await mkdir(OUT, { recursive: true });
 if (!quick && !only) {
   const [built] = await Promise.all([run("Build", "pnpm build"), run("Rules tests", "pnpm --filter @10rota/shared test"), run("Server tests, on a real database", "pnpm --filter @10rota/api test"), run("Types", "pnpm typecheck"), run("Lint", "pnpm lint")]);
