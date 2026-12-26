@@ -2,13 +2,13 @@ import { build, context } from "esbuild";
 import { readFile } from "node:fs/promises";
 
 // Our own shared package is TypeScript, so it goes into the bundle. So does NestJS: its limiter loads it with `require`, which
-// Vercel refuses for a package of modules. Everything else from npm stays outside.
+// some hosts refuse for a package of modules. Everything else from npm stays outside.
 const inside = (name) => name === "@10rota/shared" || name.startsWith("@nestjs/");
 // NestJS looks for these and carries on without them. We use none.
 const optional = ["@nestjs/microservices", "@nestjs/websockets", "class-transformer", "class-validator"];
 const { dependencies } = JSON.parse(await readFile("package.json", "utf8"));
 const options = {
-  entryPoints: ["src/main.ts", "src/vercel.ts", "src/migrate.ts", "src/make-admin.ts"],
+  entryPoints: ["src/main.ts", "src/migrate.ts", "src/make-admin.ts"],
   outdir: "dist",
   bundle: true,
   splitting: true,

@@ -1,0 +1,28 @@
+# The server on Render. The website is on Vercel and the database is Neon, both in or near Frankfurt.
+# This file records the settings; the live service was made with the same ones.
+# Free plan: it sleeps after 15 quiet minutes, and the next visit waits up to a minute while it wakes.
+services:
+  - type: web
+    name: 10rota-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm i -g pnpm@10.33.0 && pnpm install --frozen-lockfile --prod=false && pnpm --filter @10rota/api build
+    # The database is updated first. If that fails, the old server keeps running.
+    startCommand: pnpm --filter @10rota/api start:live
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 22.19.0
+      - key: WEB_URL
+        value: https://10rota.vercel.app
+      # Set these in the dashboard. Never write them here.
+      - key: DATABASE_URL # Neon, pooled
+        sync: false
+      - key: MIGRATE_URL # Neon, direct
+        sync: false
+      - key: WEB_KEY # the same value as the website's
+        sync: false

@@ -12,13 +12,15 @@ export type Me = { role: "owner" | "admin"; email: string | null };
 
 const COOKIE = "rota_session";
 const settings = () => z.object({ API_URL: z.url(), WEB_KEY: z.string().min(32) }).parse(process.env);
+/** Long enough for a server that was asleep to wake up. */
+const WAIT = 60_000;
 const LOST: Answer<never> = { ok: false, status: 0, error: "We couldn’t reach 10rota. Check your connection and try again." };
 
 async function ask<T>(path: string, init: RequestInit): Promise<Answer<T>> {
   const { API_URL, WEB_KEY } = settings();
   try {
     const res = await fetch(API_URL + path, {
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(WAIT),
       ...init,
       headers: { "x-web-key": WEB_KEY, "content-type": "application/json", ...init.headers },
     });

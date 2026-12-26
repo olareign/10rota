@@ -28,7 +28,7 @@
 | Stopping an account | They can read everything and change nothing | Default |
 | Prices are not in the admin yet | There is nothing to sell until they are agreed | Default |
 | Repository | Public, one repository for the web app and the server. Moves to Pacifylabs later | Owner |
-| Staging | Vercel and Neon | Owner |
+| Hosting | Website on Vercel, server on Render, database on Neon | Owner. The server is never put on Vercel |
 
 ## Open questions
 - Prices and AI budget.

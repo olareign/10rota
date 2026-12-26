@@ -53,10 +53,14 @@ Add the next numbered file in `apps/api/migrations`. Never edit one that has run
 a `business_id` needs row-level security and a policy; a test fails without it.
 
 ## Staging
-Two Vercel projects from this repository, both rebuilt on every push to `main`: `10rota` (`apps/web`) and `10rota-api`
-(`apps/api`). The database is Neon, `10rota-staging`, in Frankfurt like both projects. The server's build runs the
-migrations first, over the direct address `MIGRATE_URL`; requests use the pooled `DATABASE_URL`. Keys live in Vercel only.
-Preview branches have no database, so only `main` can sign people in.
+Every push to `main` goes live in three places:
+- **Vercel**, project `10rota`: the website only (`apps/web`).
+- **Render**, service `10rota-api` in Frankfurt: the whole server (`apps/api`), as written in `render.yaml`. It updates the
+  database over the direct address `MIGRATE_URL`, then starts. On the free plan it sleeps after 15 quiet minutes, so the
+  website waits up to a minute for an answer and says why.
+- **Neon**, project `10rota-staging` in Frankfurt: the database.
+
+Keys live in those dashboards only.
 
 ## Running it somewhere else
 Settings are in `apps/api/.env.example` and `apps/web/.env.example`; the server won't start if one is missing. Order:

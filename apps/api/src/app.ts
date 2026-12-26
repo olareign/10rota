@@ -50,17 +50,11 @@ class App {
   }
 }
 
-/** Ready to answer, but not listening. Vercel calls it directly; everywhere else `start` listens. */
-export async function create(config: Config) {
+export async function start(config: Config) {
   const app = await NestFactory.create<NestExpressApplication>(App.with(config), { logger: ["error", "warn"] });
   app.disable("x-powered-by");
   app.useBodyParser("json", { limit: "32kb" });
   app.enableShutdownHooks();
-  return app;
-}
-
-export async function start(config: Config) {
-  const app = await create(config);
   await app.listen(config.PORT);
   return app;
 }

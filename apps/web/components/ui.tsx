@@ -8,6 +8,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useId,
   useMemo,
   useRef,
@@ -31,6 +32,12 @@ type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "onClick"> & {
 export function Button({ look, busy = false, className = "", onClick, ...rest }: ButtonProps) {
   const [working, setWorking] = useState(false);
   const wait = busy || working;
+  const talk = useContext(Talk);
+  useEffect(() => {
+    if (!wait || !talk) return;
+    const slow = setTimeout(() => talk.toast("Still working. After a quiet spell this can take up to a minute."), 6000);
+    return () => clearTimeout(slow);
+  }, [wait, talk]);
   return (
     <button
       type="button"
