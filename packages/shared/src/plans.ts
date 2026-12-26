@@ -1,7 +1,5 @@
-import { FREE_POSTS } from "./schema";
-
 /* What people can buy. One place, so a price is typed once. `naira: null` means it isn't decided, and every screen
-   says so instead of guessing. The admin will own these once the server exists. */
+   says so instead of guessing. How many free posts a business gets is set by the admin. */
 
 export type Plan = {
   id: "free" | "social" | "sales";
@@ -21,7 +19,7 @@ export const PLANS: readonly Plan[] = [
     name: "Try it",
     naira: 0,
     line: "See what your staff can do.",
-    gives: [`${FREE_POSTS} finished posts`, "Change the words or ask for another", "No card needed"],
+    gives: ["Change the words or ask for another", "No card needed"],
     open: true,
   },
   {

@@ -16,10 +16,10 @@ export function PostCard({ post, business }: { post: Post; business: Workspace["
   const { id, status, version } = post;
   const editable = status === "review" || status === "approved" || status === "failed";
 
-  const save = () => {
+  const save = async () => {
     const ok = captionSchema.safeParse(draft);
     if (!ok.success) return setError(ok.error.issues[0]?.message);
-    if (run({ type: "post.edit", id, caption: ok.data })) setDraft(null);
+    if (await run({ type: "post.edit", id, caption: ok.data })) setDraft(null);
   };
   return (
     <article className="card post">
@@ -105,7 +105,7 @@ export function PostCard({ post, business }: { post: Post; business: Workspace["
               <Button
                 onClick={async () => {
                   if (await confirm({ title: "Skip this post?", text: "It won’t go out. You can still see it under Posts.", yes: "Skip post" }))
-                    run({ type: "post.skip", id });
+                    await run({ type: "post.skip", id });
                 }}
               >
                 <SkipForward />

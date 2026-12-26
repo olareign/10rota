@@ -1,21 +1,21 @@
 import Link from "next/link";
-import { FREE_POSTS, PLATFORMS, PLATFORM_NAME } from "@10rota/shared";
+import { PLATFORMS, PLATFORM_NAME, showPosts } from "@10rota/shared";
 import { SampleButton } from "@/components/app/sample";
 import { LogoName } from "@/components/logo";
 import { Art, Brand, Logo } from "@/components/ui";
 
-const PROMISES = [
-  { icon: "star-48", title: `${FREE_POSTS} posts free`, text: "Try it before you pay. No card." },
+const promises = (freePosts: number) => [
+  { icon: "star-48", title: `${showPosts(freePosts)} free`, text: "Try it before you pay. No card." },
   { icon: "shield-checkmark-48", title: "You approve first", text: "Nothing goes out without your yes." },
   { icon: "clock-alarm-48", title: "Your hours", text: "Staff work when you say, and pause when you say." },
   { icon: "bot-sparkle-24", title: "Honest AI", text: "Your staff are AI, and they say so when asked." },
 ];
 
-export const SiteFooter = () => (
+export const SiteFooter = ({ freePosts }: { freePosts: number }) => (
   <footer>
     <div className="foot">
       <ul className="promises" aria-label="What you can count on">
-        {PROMISES.map((p) => (
+        {promises(freePosts).map((p) => (
           <li key={p.title} data-rv>
             <Art name={p.icon} size={36} />
             <b>{p.title}</b>
@@ -52,10 +52,10 @@ export const SiteFooter = () => (
               <Link href="/start">Start free</Link>
             </li>
             <li>
-              <SampleButton className="" />
+              <SampleButton plain />
             </li>
             <li>
-              <Link href="/app">Your business</Link>
+              <Link href="/sign-in">Sign in</Link>
             </li>
           </ul>
         </nav>

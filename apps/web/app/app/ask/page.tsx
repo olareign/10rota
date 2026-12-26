@@ -12,15 +12,19 @@ export default function Ask() {
   const run = useDo();
   const [text, setText] = useState("");
   const end = useRef<HTMLDivElement>(null);
-  const count = useWorkspace()?.chat.length ?? 0;
+  const count = useWorkspace()?.chat.at(-1)?.id;
   useEffect(() => {
     if (count) end.current?.scrollIntoView({ block: "nearest" });
   }, [count]);
-  const ask = (question: string) => {
-    if (run({ type: "ask", text: question })) setText("");
+  const [busy, setBusy] = useState(false);
+  const ask = async (question: string) => {
+    if (busy) return;
+    setBusy(true);
+    if (await run({ type: "ask", text: question })) setText("");
+    setBusy(false);
   };
   return (
-    <PageOf loader="chat">
+    <PageOf>
       {(ws) => (
         <>
           <Head title="Ask" text="Quick answers about your posts, leads and staff." />
@@ -50,13 +54,13 @@ export default function Ask() {
               className="field asker"
               onSubmit={(e) => {
                 e.preventDefault();
-                ask(text);
+                void ask(text);
               }}
             >
               <input aria-label="Your question" placeholder="Type a question" maxLength={500} value={text} onChange={(e) => setText(e.target.value)} />
-              <button className="b go icon" aria-label="Send">
+              <Button type="submit" look="go" className="icon" aria-label="Send" busy={busy}>
                 <Send />
-              </button>
+              </Button>
             </form>
           </section>
         </>

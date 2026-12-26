@@ -1,7 +1,7 @@
 import { ArrowRight, Check, Heart, MessageCircle, Send } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { PLATFORMS, PLATFORM_NAME } from "@10rota/shared";
+import { PLATFORMS, PLATFORM_NAME, showPosts } from "@10rota/shared";
 import { Ring, ShiftPath } from "@/components/landing/backdrop";
 import { SiteFooter } from "@/components/landing/site-footer";
 import { Reveal } from "@/components/landing/reveal";
@@ -10,7 +10,11 @@ import { Stage } from "@/components/landing/stage";
 import { TopBar } from "@/components/landing/top-bar";
 import { SampleButton } from "@/components/app/sample";
 import { Art, Brand } from "@/components/ui";
+import { offer } from "@/lib/server";
 import "@/styles/landing.css";
+
+/** Free posts are set by the admin, so the page checks again once a minute. */
+export const revalidate = 60;
 
 const STAFF = [
   { icon: "image-48", title: "Posts made for you", text: "Words and pictures about what you sell, ready each day." },
@@ -24,7 +28,8 @@ const POSTS = [
   { on: "tiktok", image: "/photos/fashion-1.jpg", alt: "Shirts on a rail", text: "Green, grey, or something warmer?" },
 ] as const;
 
-export default function Landing() {
+export default async function Landing() {
+  const { freePosts } = await offer();
   return (
     <div className="lp">
       <Reveal />
@@ -121,12 +126,12 @@ export default function Landing() {
         </section>
         <GettingStarted />
         <Compare />
-        <Pricing />
-        <Questions />
+        <Pricing freePosts={freePosts} />
+        <Questions freePosts={freePosts} />
         <section className="end" data-rv>
           <div>
             <h2>See your first post now</h2>
-            <p>Your first three posts are free.</p>
+            <p>You get {showPosts(freePosts)} free. No card needed.</p>
             <Link className="b big" href="/start">
               Start free
               <ArrowRight />
@@ -135,7 +140,7 @@ export default function Landing() {
           <Image src="/photos/owner.jpg" alt="A business owner celebrating at her laptop" width={800} height={1000} sizes="(max-width: 899px) 90vw, 440px" />
         </section>
       </main>
-      <SiteFooter />
+      <SiteFooter freePosts={freePosts} />
     </div>
   );
 }

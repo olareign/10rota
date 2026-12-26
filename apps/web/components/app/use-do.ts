@@ -2,18 +2,19 @@
 
 import type { Action } from "@10rota/shared";
 import { useTalk } from "@/components/ui";
-import { send } from "@/lib/workspace";
+import { useHere } from "@/lib/workspace";
 
 /** Runs an action and says what happened. `undo` is offered for a few seconds after it works. */
 export function useDo() {
   const { toast } = useTalk();
-  return (action: Action, undo?: Action) => {
-    const result = send(action);
-    toast(result.ok ? result.said : result.error, result.ok && undo ? () => toast(say(undo)) : undefined);
-    return result.ok;
+  const { send } = useHere();
+  return async (action: Action, undo?: Action) => {
+    const say = async (a: Action) => {
+      const r = await send(a);
+      return [r.ok, r.ok ? r.said : r.error] as const;
+    };
+    const [ok, words] = await say(action);
+    toast(words, ok && undo ? async () => toast((await say(undo))[1]) : undefined);
+    return ok;
   };
 }
-const say = (a: Action) => {
-  const r = send(a);
-  return r.ok ? r.said : r.error;
-};

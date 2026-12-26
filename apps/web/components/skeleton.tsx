@@ -1,5 +1,9 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+
 /** What is on its way, so the placeholder has the shape of the page that replaces it. */
-export type SkeletonKind = "home" | "list" | "detail" | "form" | "chat";
+type SkeletonKind = "home" | "list" | "detail" | "form" | "chat";
 
 const Bar = ({ k }: { k?: string }) => <span className={k ? `sk sk--${k}` : "sk"} />;
 const times = (n: number) => Array.from({ length: n }, (_, i) => i);
@@ -83,10 +87,17 @@ const BODY: Record<SkeletonKind, React.ReactNode> = {
 };
 
 /** The Dosinex admin loader: shimmer shapes shown while a page's records load. */
-export const PageSkeleton = ({ kind }: { kind: SkeletonKind }) => (
+const PageSkeleton = ({ kind }: { kind: SkeletonKind }) => (
   <div className="page sk-page" role="status" aria-busy="true">
     <span className="vh">Loading…</span>
     <Bar k="title" />
     {BODY[kind]}
   </div>
 );
+
+const KIND: Record<string, SkeletonKind> = { posts: "list", leads: "list", businesses: "list", history: "list", staff: "form", business: "form", settings: "form", ask: "chat" };
+/** The placeholder for whichever page is on its way. */
+export function Loading() {
+  const [, , part, id] = usePathname().split("/");
+  return <PageSkeleton kind={id ? "detail" : (KIND[part ?? ""] ?? "home")} />;
+}

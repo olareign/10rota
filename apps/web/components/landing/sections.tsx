@@ -1,4 +1,4 @@
-import { FREE_POSTS, PLANS, showPrice } from "@10rota/shared";
+import { PLANS, showPosts, showPrice } from "@10rota/shared";
 import { ArrowRight, Check } from "lucide-react";
 import Link from "next/link";
 import { Art } from "@/components/ui";
@@ -87,7 +87,7 @@ export const Compare = () => (
   </section>
 );
 
-export const Pricing = () => (
+export const Pricing = ({ freePosts }: { freePosts: number }) => (
   <section className="pricing" id="pricing" aria-labelledby="pricing-title">
     <ShiftPath way="down" />
     <div data-rv>
@@ -105,7 +105,7 @@ export const Pricing = () => (
             {!!p.naira && <small> a month</small>}
           </strong>
           <ul>
-            {p.gives.map((g) => (
+            {[...(p.id === "free" ? [`${showPosts(freePosts)}, finished for you`] : []), ...p.gives].map((g) => (
               <li key={g}>
                 <Check aria-hidden="true" />
                 {g}
@@ -125,24 +125,24 @@ export const Pricing = () => (
   </section>
 );
 
-const QUESTIONS = [
+const questions = (freePosts: number) => [
   ["Will you post without me?", "No. Nothing goes out until you approve it. If you change the words after that, it comes back to you first."],
   ["Do I need to know about AI?", "No. You read a post and tap Approve, or tell us to try another. If you can send a message, you can use it."],
-  ["Is it really free to start?", `Yes. Your first ${FREE_POSTS} posts are free and we don’t ask for a card.`],
+  ["Is it really free to start?", `Yes. You get ${showPosts(freePosts)} free and we don’t ask for a card.`],
   ["Which accounts does it work with?", "It’s made for Instagram, Facebook and TikTok. X and video come later."],
   ["Do you need my passwords?", "No. You’ll sign in on Instagram, Facebook or TikTok’s own page, so we never see them."],
   ["Will buyers know it’s AI?", "Your staff are AI, and they say so when someone asks."],
   ["Can I stop at any time?", "Yes. Pause your staff in one tap. Nothing new is made or sent until you start them again."],
 ] as const;
 
-export const Questions = () => (
+export const Questions = ({ freePosts }: { freePosts: number }) => (
   <section className="questions" id="questions" aria-labelledby="questions-title">
     <Ring at="ring-questions" />
     <h2 id="questions-title" data-rv="l">
       Questions people ask
     </h2>
     <div data-rv="r">
-      {QUESTIONS.map(([q, a]) => (
+      {questions(freePosts).map(([q, a]) => (
         <details key={q}>
           <summary>{q}</summary>
           <p>{a}</p>

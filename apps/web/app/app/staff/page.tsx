@@ -15,13 +15,13 @@ export default function Staff() {
     const name = PLATFORM_NAME[platform];
     const ok = await confirm(
       on
-        ? { title: `Connect ${name}?`, text: `When 10rota is live you’ll sign in on ${name}’s own page. In this preview we only mark it as connected.`, yes: "Connect" }
+        ? { title: `Connect ${name}?`, text: `Soon you’ll sign in on ${name}’s own page. For now we only mark it as connected, and nothing is sent.`, yes: "Connect" }
         : { title: `Disconnect ${name}?`, text: "Approved posts won’t be sent there until you connect it again.", yes: "Disconnect" },
     );
-    if (ok) run({ type: "account.set", platform, on });
+    if (ok) await run({ type: "account.set", platform, on });
   };
   return (
-    <PageOf loader="form">
+    <PageOf>
       {(ws) => (
         <>
           <Head title="Staff" />
@@ -36,9 +36,9 @@ export default function Staff() {
                   </span>
                   <Button
                     onClick={async () => {
-                      if (ws.social.paused) run({ type: "staff.pause", paused: false });
+                      if (ws.social.paused) await run({ type: "staff.pause", paused: false });
                       else if (await confirm({ title: "Pause your social media manager?", text: "Nothing new is made or sent until you start again.", yes: "Pause" }))
-                        run({ type: "staff.pause", paused: true });
+                        await run({ type: "staff.pause", paused: true });
                     }}
                   >
                     {ws.social.paused ? <Play /> : <Pause />}

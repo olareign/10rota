@@ -158,6 +158,9 @@ const makePost = (id: string, idea: Idea, now: Date, days: number, more: Partial
   ...more,
 });
 
+/** Working days until the owner chooses their own. */
+export const FIRST_HOURS: Workspace["social"]["hours"] = { days: [1, 2, 3, 4, 5], start: "09:00", end: "17:00" };
+
 /** A new business opens to three finished posts: one for today and two to follow. */
 export function newWorkspace(business: Omit<Business, "sells">, now: Date, freePosts = FREE_POSTS): Workspace {
   const b = { ...business, sells: "" };
@@ -169,7 +172,7 @@ export function newWorkspace(business: Omit<Business, "sells">, now: Date, freeP
     stopped: false,
     freePosts,
     business: b,
-    social: { hours: { days: [1, 2, 3, 4, 5], start: "09:00", end: "17:00" }, hoursSet: false, paused: false },
+    social: { hours: FIRST_HOURS, hoursSet: false, paused: false },
     accounts: { instagram: "off", facebook: "off", tiktok: "off" },
     salesWaiting: false,
     tourSeen: false,

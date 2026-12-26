@@ -4,8 +4,8 @@ import { spawn } from "node:child_process";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
+import { root, startStack } from "./stack.mjs";
 
-const root = path.resolve(import.meta.dirname, "..");
 const web = path.join(root, "apps/web");
 const need = createRequire(path.join(web, "package.json"));
 const { chromium } = need("@playwright/test");
@@ -14,6 +14,8 @@ const PORT = 3211;
 const URL = `http://localhost:${PORT}`;
 const OUT = path.join(root, "review-pack");
 const quick = process.argv.includes("--browser-only");
+/** `--only=admin` runs the browser checks whose name has that word, for a quick second look. The full review runs all. */
+const only = process.argv.find((a) => a.startsWith("--only="))?.slice(7).toLowerCase() ?? "";
 const results = [];
 const note = (name, problems) => {
   results.push({ name, problems });
@@ -34,21 +36,15 @@ const run = (name, cmd, cwd = root) =>
 
 await rm(OUT, { recursive: true, force: true });
 await mkdir(OUT, { recursive: true });
-if (!quick) {
-  const [built] = await Promise.all([run("Build", "pnpm build"), run("Rules tests", "pnpm test"), run("Types", "pnpm typecheck"), run("Lint", "pnpm lint")]);
+if (!quick && !only) {
+  const [built] = await Promise.all([run("Build", "pnpm build"), run("Rules tests", "pnpm --filter @10rota/shared test"), run("Server tests, on a real database", "pnpm --filter @10rota/api test"), run("Types", "pnpm typecheck"), run("Lint", "pnpm lint")]);
   if (!built) process.exit(1);
 }
 
-const server = spawn("npx", ["next", "start", "-p", String(PORT)], { cwd: web, stdio: "ignore", detached: true });
-const stop = () => {
-  try {
-    process.kill(-server.pid);
-  } catch {
-    // Already stopped.
-  }
-};
-process.on("exit", stop);
-for (let i = 0; i < 60 && !(await fetch(URL).then((r) => r.ok, () => false)); i++) await new Promise((r) => setTimeout(r, 250));
+// Limits are off only because every check here comes from one address. The server tests cover them.
+const stack = await startStack({ webPort: PORT, apiPort: 3212, limits: "off" });
+const BOSS = { email: "boss@10rota.test", password: "the admin password" };
+const bossLink = await stack.makeAdmin(BOSS.email);
 
 const browser = await chromium.launch({ channel: "chrome" });
 const SIZES = { phone: [390, 844], tablet: [768, 1024], desktop: [1280, 800] };
@@ -64,7 +60,32 @@ async function open({ size = "desktop", theme = "light", motion = "reduce", ...m
   page.on("response", (r) => r.status() >= 400 && !r.url().includes("missing") && errors.push(`${r.status()} ${r.url()}`));
   return { page, errors, context };
 }
-const shot = (page, name, fullPage = false) => page.screenshot({ path: path.join(OUT, `${name}.jpg`), type: "jpeg", quality: 82, fullPage });
+const shot = (page, name, fullPage = false) => page.screenshot({ path: path.join(OUT, `${name}.jpg`), type: "jpeg", quality: 82, fullPage, timeout: 40_000 });
+const enter = async (page, { email, password }) => {
+  await page.goto(`${URL}/sign-in`);
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+};
+let people = 0;
+/** Signs up a business and stops at its Home page. */
+const join = async (page, name) => {
+  const who = { email: `owner${++people}@example.com`, password: "a long password" };
+  await page.goto(`${URL}/start`);
+  await page.getByLabel("Business name").fill(name);
+  await page.getByRole("radio", { name: "Fashion" }).check();
+  await page.getByLabel("Email").fill(who.email);
+  await page.getByLabel("Password", { exact: true }).fill(who.password);
+  await page.getByRole("checkbox").last().check();
+  await page.getByRole("button", { name: "Show me my post" }).click();
+  for (const next of ["Help us sound like you", "When should your staff work?"]) {
+    await page.getByRole("heading", { name: next }).waitFor();
+    await page.getByRole("button", { name: "Skip for now" }).click();
+  }
+  await page.waitForURL("**/app");
+  await page.locator("dialog.tour").getByRole("button", { name: "Skip" }).click();
+  return who;
+};
 const sample = async (page) => {
   await page.goto(URL);
   await page.getByRole("button", { name: "Try the sample shop" }).first().click();
@@ -105,42 +126,63 @@ const PAGES = [
   ["ask", "/app/ask"],
   ["business", "/app/business"],
 ];
-const looks = Object.keys(SIZES).flatMap((size) => ["light", "dark"].map((theme) => async () => {
+const ADMIN_PAGES = () => [
+  ["admin", "/admin"],
+  ["admin-businesses", "/admin/businesses"],
+  ["admin-business", `/admin/businesses/${shopId}`],
+  ["admin-history", "/admin/history"],
+  ["admin-settings", "/admin/settings"],
+];
+const PUBLIC_PAGES = [
+  ["landing", "/"],
+  ["start", "/start"],
+  ["terms", "/terms"],
+  ["sign-in", "/sign-in"],
+  ["forgot", "/forgot"],
+  ["new-password", "/new-password"],
+];
+// Small parts, so one slow picture can't hold up or lose the rest.
+const SETS = [
+  ["Public", async () => {}, () => PUBLIC_PAGES],
+  ["Owner", (page) => sample(page), () => PAGES],
+  ["Admin", (page) => enter(page, BOSS).then(() => page.waitForURL("**/admin")), ADMIN_PAGES],
+].filter(([who]) => `${who} pages`.toLowerCase().includes(only));
+const looks = SETS.flatMap(([who, begin, pages]) => Object.keys(SIZES).flatMap((size) => ["light", "dark"].map((theme) => async () => {
   const { page, errors, context } = await open({ size, theme });
   const problems = [];
-  for (const [name, url] of [["landing", "/"], ["start", "/start"], ["terms", "/terms"]]) {
-    await page.goto(URL + url, { waitUntil: "networkidle" });
-    if (name === "landing") {
-      // Pictures load as they come into view, so go down the page once.
-      await page.evaluate(async () => {
-        for (let y = 0; y < document.body.scrollHeight; y += 500) {
-          scrollTo(0, y);
-          await new Promise((r) => setTimeout(r, 60));
-        }
-        scrollTo(0, 0);
-      });
-      await page.waitForLoadState("networkidle");
+  try {
+    await begin(page);
+    for (const [name, url] of pages()) {
+      await page.goto(URL + url, { waitUntil: "networkidle" });
+      if (name === "landing") {
+        // Pictures load as they come into view, so go down the page once.
+        await page.evaluate(async () => {
+          for (let y = 0; y < document.body.scrollHeight; y += 500) {
+            scrollTo(0, y);
+            await new Promise((r) => setTimeout(r, 60));
+          }
+          scrollTo(0, 0);
+        });
+        await page.waitForLoadState("networkidle");
+      }
+      problems.push(...(await inspect(page, size === "phone")).map((p) => `${name}: ${p}`));
+      await shot(page, `${name}-${size}-${theme}`, name === "landing" || who !== "Public");
     }
-    problems.push(...(await inspect(page, size === "phone")).map((p) => `${name}: ${p}`));
-    await shot(page, `${name}-${size}-${theme}`, name === "landing");
-  }
-  await sample(page);
-  for (const [name, url] of PAGES) {
-    await page.goto(URL + url, { waitUntil: "networkidle" });
-    problems.push(...(await inspect(page, size === "phone")).map((p) => `${name}: ${p}`));
-    await shot(page, `${name}-${size}-${theme}`, true);
+  } catch (e) {
+    problems.push(`Stopped early: ${String(e.message).slice(0, 300)}`);
   }
   await context.close();
-  note(`Every page, ${size}, ${theme}`, [...new Set([...problems, ...errors])]);
-}));
+  note(`${who} pages, ${size}, ${theme}`, [...new Set([...problems, ...errors])]);
+})));
 
 /** A flow is a list of things a person does. It stops at the first thing that doesn't work and says what. */
 const flow = (name, options, steps) => async () => {
+  if (!name.toLowerCase().includes(only)) return;
   const { page, errors, context } = await open(options);
   const see = async (text) => page.getByText(text).first().waitFor();
   const tap = (label, role = "button") => page.getByRole(role, { name: label, exact: true }).first().click();
   try {
-    await steps({ page, see, tap });
+    await steps({ page, see, tap, errors });
     note(name, errors);
   } catch (e) {
     await shot(page, `broken-${name.toLowerCase().replace(/\W+/g, "-")}`);
@@ -165,7 +207,7 @@ const flows = [
     await page.getByRole("checkbox").last().check();
     await tap("Show me my post");
     await see("Help us sound like you");
-    is(!(await page.evaluate(() => JSON.stringify({ ...localStorage }))).match(/a long password|bola@example/), "The email or password was stored");
+    is(!(await page.evaluate(() => JSON.stringify({ ...localStorage }) + document.cookie)).match(/a long password|bola@example|rota_session/), "The email, password or sign-in can be read by scripts");
     await tap("Skip for now");
     await see("When should your staff work?");
     await tap("Skip for now");
@@ -265,23 +307,104 @@ const flows = [
     await tap("Will you post without me?");
     await see("Nothing goes out until you approve it. If you change");
   }),
-  flow("Sample never replaces a real business without asking", {}, async ({ page, tap }) => {
-    await page.goto(`${URL}/start`);
-    await page.getByLabel("Business name").fill("Real Shop");
-    await page.getByRole("radio", { name: "Fashion" }).check();
-    await page.getByLabel("Email").fill("real@example.com");
-    await page.getByLabel("Password", { exact: true }).fill("a long password");
-    await page.getByRole("checkbox").last().check();
-    await tap("Show me my post");
-    await tap("Skip for now");
+  flow("Sample never signs you out without asking, and your business is kept", {}, async ({ page, see, tap }) => {
+    const who = await join(page, "Real Shop");
     await page.goto(URL);
     await tap("Try the sample shop");
     await tap("Cancel");
-    is(await page.evaluate(() => localStorage.getItem("10rota.workspace").includes("Real Shop")), "The real business was replaced");
+    await page.goto(`${URL}/app`);
+    await page.getByText("Real Shop").first().waitFor();
+    await page.goto(URL);
+    await tap("Try the sample shop");
+    await tap("Open sample shop");
+    await see("Sample shop. The people are made up");
+    await page.locator("dialog.tour").getByRole("button", { name: "Skip" }).click();
+    await tap("Leave");
+    await page.waitForURL(`${URL}/`);
+    await enter(page, who);
+    await page.waitForURL("**/app");
+    await see("Real Shop");
+  }),
+  flow("Sign in: wrong password, sign out, no way back in", { size: "phone" }, async ({ page, see, tap }) => {
+    const who = await join(page, "Return Shop");
+    await tap("Your business", "link");
+    await see(`Signed in as ${who.email}`);
+    await tap("Sign out");
+    await page.waitForURL(`${URL}/`);
+    await page.goto(`${URL}/app/posts`);
+    await page.waitForURL("**/sign-in");
+    await tap("Sign in");
+    await see("Enter your password");
+    await enter(page, { ...who, password: "not my password" });
+    await see("That email and password don’t match.");
+    await enter(page, who);
+    await page.waitForURL("**/app");
+    await page.goto(`${URL}/admin`);
+    await page.waitForURL("**/app");
+  }),
+  flow("Work is there on another device, and a lost connection says so", {}, async ({ page, see, tap, errors }) => {
+    const who = await join(page, "Two Phones");
+    await tap("Approve");
+    await see("Approved.");
+    const other = await open();
+    await enter(other.page, who);
+    await other.page.waitForURL("**/app");
+    await other.page.getByText("2 of 3").or(other.page.locator(".figures a", { hasText: "Free left" }).getByText("2")).first().waitFor();
+    await other.context.close();
+    await page.context().setOffline(true);
+    await tap("Approve");
+    await see("We couldn’t reach 10rota.");
+    await page.context().setOffline(false);
+    // The browser reports the dropped connection itself. That is what this check caused.
+    errors.length = 0;
+    await tap("Approve");
+    await see("Approved.");
+  }),
+  flow("Admin: find a business, give posts, stop it, answer a forgotten password", { size: "phone" }, async ({ page, see, tap }) => {
+    const owner = await open();
+    const who = await join(owner.page, "Needs Help");
+    await owner.page.goto(`${URL}/app/business`);
+    await owner.page.getByRole("button", { name: "Sign out" }).click();
+    await owner.page.waitForURL(`${URL}/`);
+    await owner.page.goto(`${URL}/forgot`);
+    await owner.page.getByLabel("Email").fill(who.email);
+    await owner.page.getByRole("button", { name: "Ask for a link" }).click();
+    await owner.page.getByText("We’ve got your request").waitFor();
+
+    await enter(page, BOSS);
+    await page.waitForURL("**/admin");
+    await page.getByRole("link", { name: /asked for a new password/ }).click();
+    await page.waitForURL("**/admin/businesses?filter=password");
+    await page.getByLabel("Search businesses").fill("needs hel");
+    await see("1 business");
+    await page.locator(".row", { hasText: "Needs Help" }).click();
+    await page.getByLabel("How many they get").fill("9");
+    await tap("Save");
+    await tap("Change");
+    await see("0 of 9 used");
+    await tap("Make a password link");
+    await tap("Make link");
+    const link = await page.getByLabel("Link to send").inputValue();
+    await owner.page.goto(link);
+    await owner.page.getByLabel("New password").fill("a brand new password");
+    await owner.page.getByRole("button", { name: "Save password" }).click();
+    await owner.page.getByText("Your password is set").waitFor();
+    await tap("Stop account");
+    await page.locator("dialog.box").getByRole("button", { name: "Stop account" }).click();
+    await see("Account stopped.");
+    await enter(owner.page, { ...who, password: "a brand new password" });
+    await owner.page.waitForURL("**/app");
+    await owner.page.getByText("This account is stopped.").waitFor();
+    await owner.page.getByRole("button", { name: "Approve", exact: true }).click();
+    await owner.page.getByText("so nothing can be changed").waitFor();
+    await owner.context.close();
+    await page.goto(`${URL}/admin/history`);
+    await see("Changed free posts from 3 to 9");
+    await see("Stopped the account");
   }),
   flow("Wrong links are explained", {}, async ({ page, see }) => {
     await page.goto(`${URL}/app/posts/d1`);
-    await page.waitForURL("**/start");
+    await page.waitForURL("**/sign-in");
     await sample(page);
     await page.goto(`${URL}/app/posts/missing`);
     await see("This post isn’t here");
@@ -346,6 +469,8 @@ const flows = [
     }
   }),
   flow("Loader shows while records arrive", { javaScriptEnabled: false }, async ({ page }) => {
+    const got = await fetch(`${stack.env.API_URL}/auth/sample`, { method: "POST", headers: { "x-web-key": stack.env.WEB_KEY } }).then((r) => r.json());
+    await page.context().addCookies([{ name: "rota_session", value: got.token, url: URL }]);
     for (const [name, url] of [["home", "/app"], ["list", "/app/posts"]]) {
       await page.goto(URL + url);
       is((await page.locator(".sk").count()) > 5, `${url} has no loader`);
@@ -353,6 +478,23 @@ const flows = [
     }
   }),
 ];
+
+// The admin chooses a password from their link, and one shop exists for the admin pages to show.
+const first = await open();
+await first.page.goto(bossLink);
+await first.page.getByLabel("New password").fill(BOSS.password);
+await first.page.getByRole("button", { name: "Save password" }).click();
+await first.page.getByText("Your password is set").waitFor();
+await join(first.page, "Bisi Fabrics");
+await first.page.goto(`${URL}/app/staff`);
+await first.page.getByRole("button", { name: "Join the waiting list" }).click();
+await first.page.getByText("You’re on the waiting list").first().waitFor();
+await first.page.context().clearCookies();
+await enter(first.page, BOSS);
+await first.page.waitForURL("**/admin");
+await first.page.goto(`${URL}/admin/businesses`);
+const shopId = (await first.page.locator(".row").first().getAttribute("href")).split("/").at(-1);
+await first.context.close();
 
 // Four at a time. Six was no faster and starved the pictures of time.
 const jobs = [...looks, ...flows];
@@ -363,9 +505,9 @@ await Promise.all(
   }),
 );
 await browser.close();
-stop();
+await stack.stop();
 
 const failed = results.filter((r) => r.problems.length);
 await writeFile(path.join(OUT, "results.json"), JSON.stringify(results, null, 2));
 console.log(`\n${results.length - failed.length} of ${results.length} checks passed. Pictures are in review-pack/.`);
-process.exit(failed.length ? 1 : 0);
+process.exitCode = failed.length ? 1 : 0;

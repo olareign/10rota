@@ -1,6 +1,6 @@
 "use client";
 
-import { FREE_POSTS, freePostsLeft, nextToReview, setupLeft, showTimeLeft, showWhen } from "@10rota/shared";
+import { freePostsLeft, nextToReview, setupLeft, showTimeLeft, showWhen } from "@10rota/shared";
 import { ArrowRight, Check } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -12,7 +12,7 @@ const SETUP_AT: Record<string, string> = { sells: "/app/business", hours: "/app/
 
 export default function Home() {
   return (
-    <PageOf loader="home">
+    <PageOf>
       {(ws, now) => {
         const post = nextToReview(ws);
         const waiting = ws.posts.filter((p) => p.status === "review").length;
@@ -68,7 +68,7 @@ export default function Home() {
                   Free left
                   <b>
                     {freePostsLeft(ws)}
-                    <small> of {FREE_POSTS}</small>
+                    <small> of {ws.freePosts}</small>
                   </b>
                 </span>
               </Link>

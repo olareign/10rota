@@ -2,7 +2,7 @@
 
 ## How a flow gets to staging
 1. **Design and build** the flow on its own branch, from the shared parts.
-2. **Automatic review:** `pnpm review`. It runs the rule tests, types, lint and a real build, then walks every flow in
+2. **Automatic review:** `pnpm review`. It runs the rule tests, the server tests on a real database, types, lint and a real build, then walks every flow in
    Chrome and looks at every page on phone, tablet and desktop, light and dark. Every line must pass.
 3. **Present:** the pictures in `review-pack/`, what was checked, and what was not.
 4. **The owner approves.** Nothing is pushed or deployed before their yes. A change request goes back to step 1.
@@ -22,19 +22,47 @@
 | The helper's answers | `packages/shared/src/helper.ts` |
 | Prices and what each plan gives | `packages/shared/src/plans.ts` |
 | Pricing, questions, steps, comparison words | `components/landing/sections.tsx` |
-| Number of free posts | `FREE_POSTS` in `schema.ts` |
+| Number of free posts, open or close sign-ups | Admin, Settings. No code |
+| What an admin can see and do | `apps/api/src/admin.ts`, `app/admin`, `components/admin` |
+| Signing in, samples, password links | `apps/api/src/auth.ts` |
+| A form | `lib/use-form.ts` with a schema from the shared package |
 | Walkthrough steps | `STEPS` in `components/app/tour.tsx` |
-| Where records are kept | `apps/web/lib/workspace.ts` |
+| Where records are kept | `apps/api/src/store.ts` and `apps/api/migrations` |
 
 ## How it fits together
-A screen sends an `Action`. `act(workspace, action, now)` checks it and returns the new records or a plain-words error.
-The screens use it today. The server will call the same function inside its transaction, so a rule is written once.
-Until then `lib/workspace.ts` keeps records in the browser. It is the only file that changes when the server arrives.
+    browser  ->  web app (apps/web)  ->  our server (apps/api)  ->  Postgres
+
+1. A screen sends an `Action` with a one-time key (`lib/workspace.tsx`).
+2. The web app adds the sign-in token from a cookie that scripts can't read, and passes it on (`lib/server.ts`).
+3. The server locks the business's row, runs `act(workspace, action, now)` from the shared package, saves what changed and
+   notes it, all in one transaction (`apps/api/src/workspace.ts`). The same key sent twice gets the first answer back.
+4. The screen shows the server's answer. A higher `rev` is newer, so a late answer is ignored.
+
+**One business can't see another.** Owner requests run as the database role `rota_app`, and row-level security shows it only
+the business set for that transaction. `Db.system` skips that, so it is only for signing in, samples and the admin side.
+
+**Who may call what.** Every route says `@For("public" | "signed-in" | "owner" | "admin")`. One without it is refused.
+The server also refuses any caller without `WEB_KEY`, which only the web app has.
+
+**Sample shops.** Each visitor gets their own copy, flagged `demo`, with no email or password, gone after a day.
+
+**Forgotten passwords.** There is no email sending yet. The request shows in the admin, who makes a one-use link and sends it.
+
+## Changing the database
+Add the next numbered file in `apps/api/migrations`. Never edit one that has run on staging or production. A new table with
+a `business_id` needs row-level security and a policy; a test fails without it.
+
+## Running it somewhere else
+Settings are in `apps/api/.env.example` and `apps/web/.env.example`; the server won't start if one is missing. Order:
+`pnpm build`, `node apps/api/dist/migrate.js`, then `node apps/api/dist/main.js`, then the web app.
+First admin: `node apps/api/dist/make-admin.js you@example.com`. Only the web app should be able to reach the server.
 
 ## Conventions
-- Pages use `PageOf` (loader and records), `Head`, and `List` for anything with rows.
+- Pages use `PageOf` (records), `Head`, and `List` for anything with rows.
 - Dates only through `format.ts`. Record statuses only through `PostTag` and `LeadTag`.
+- `Button` shows a spinner by itself while the work in its `onClick` is going.
 - Anything that sends, removes or stops asks first through `useTalk().confirm`, which starts on Cancel.
 - Motion uses the tokens only. Looping motion needs a pause button. All of it is off with reduced motion.
 - Landing styles all sit inside `.lp`. Other class names are global, so check a short name isn't taken.
+- `pnpm review --only=admin` runs just the browser checks with that word, for a quick second look.
 - Plain words. Add every new flow to `scripts/review.mjs` and to the sample shop.

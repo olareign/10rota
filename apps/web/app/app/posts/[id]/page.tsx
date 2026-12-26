@@ -11,7 +11,7 @@ import { Art, PostTag } from "@/components/ui";
 export default function PostPage() {
   const { id } = useParams<{ id: string }>();
   return (
-    <PageOf loader="detail">
+    <PageOf>
       {(ws, now) => {
         const post = ws.posts.find((p) => p.id === id);
         if (!post) return <Gone what="post" href="/app/posts" />;

@@ -48,7 +48,7 @@ describe("businesses", () => {
     expect(page).toMatchObject({ total: 1, page: 1, totalPages: 1 });
     expect(page.items[0]).toMatchObject({ name: "Fresh Bakery", email, approved: 1, posts: 3, freePosts: 3, stopped: false });
     const one = await s.call("GET", `/admin/businesses/${page.items[0].id}`, { token: boss.token });
-    expect(one.body.activity.map((a: { text: string }) => a.text)).toHaveLength(1);
+    expect(one.body.activity.map((a: { text: string }) => a.text)).toEqual(["Approved a post"]);
     expect(JSON.stringify(one.body)).not.toContain("private question");
     await s.call("POST", "/auth/sample");
     expect((await find("Ada Homes")).total).toBe(0);

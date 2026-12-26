@@ -16,9 +16,11 @@ const freePort = () =>
     });
   });
 
-export async function localDb({ keepIn } = {}) {
+export const localUrl = (port) => `postgres://rota:local-only@127.0.0.1:${port}/postgres`;
+
+export async function localDb({ keepIn, port } = {}) {
   const dir = keepIn ?? (await mkdtemp(path.join(tmpdir(), "10rota-db-")));
-  const port = await freePort();
+  port ??= await freePort();
   const errors = [];
   const db = new EmbeddedPostgres({
     databaseDir: dir,
@@ -38,5 +40,5 @@ export async function localDb({ keepIn } = {}) {
   } catch (e) {
     throw new Error(`The local database didn’t start.\n${errors.join("\n")}`, { cause: e });
   }
-  return { url: `postgres://rota:local-only@127.0.0.1:${port}/postgres`, stop: () => db.stop() };
+  return { url: localUrl(port), stop: () => db.stop() };
 }

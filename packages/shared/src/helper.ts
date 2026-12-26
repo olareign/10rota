@@ -1,4 +1,5 @@
 import { showClock, showWhen } from "./format";
+import { showPosts } from "./format";
 import type { Workspace } from "./schema";
 import { freePostsLeft, nextToReview } from "./rules";
 
@@ -30,7 +31,7 @@ const TOPICS: [RegExp, (ws: Workspace, now: Date) => string][] = [
   ],
   [
     /price|cost|pay|plan|free|card/i,
-    (ws) => `Your first ${ws.freePosts} posts are free and you don’t need a card. You have ${freePostsLeft(ws)} left. Plans will be shown here before you pay for anything.`,
+    (ws) => `You get ${showPosts(ws.freePosts)} free and you don’t need a card. You have ${freePostsLeft(ws)} left. Plans will be shown here before you pay for anything.`,
   ],
   [
     /hour|time|day|when.*work/i,

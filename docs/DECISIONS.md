@@ -9,8 +9,6 @@
 | Platforms | Instagram, Facebook, TikTok. X and video later | Owner |
 | Approve has Undo, not a confirm box | It is the most common tap, and it can be taken back until the post goes out | Default, can change |
 | Free posts | 3, no card | Default until prices are set |
-| Records in the browser for now | Lets the design be approved before the server is built around it | Default |
-| Email and password are never kept in this preview | There is no account to protect yet | Default |
 | Sample shop opens as the owner only | The product has one kind of user so far | Default |
 | Dark mode | A lighter warm brown page, with a deeper footer | Owner |
 | Footer | A grid like Recall: promises, links, small print, faded name | Owner |
@@ -20,6 +18,15 @@
 | Paid prices | Shown as “Price coming soon” until they are agreed | Default |
 | Background drawings | Ring of ten, shift path and rota bars, all from the logo. They move only with scrolling | Owner asked for SVG backgrounds |
 | Name | 10rota everywhere, in the logo and in the text. It was Tenrota before | Owner |
+| Landing page and app screens | Approved: “proceed with the implementation” | Owner |
+| Server | NestJS and Postgres, with row-level security. No Redis or queue yet | The usual stack. Nothing needs a queue until posts are sent |
+| Database on a developer's computer | Postgres from npm, started by `pnpm dev` | Real Postgres without Docker |
+| Posts and leads are saved whole, as one JSON value each | The shared rules work on whole records, and the shared schema checks them on every read | Split into columns when we need to report on them |
+| Password links are made by an admin and sent by hand | No email service is chosen, and the product must not need mail setup | Default, until email is added |
+| Admin can't read posts, leads or questions | Privacy. The admin sees counts and what kind of thing was done | Default |
+| Removing a business keeps its records | A mistake can be put right. Full deletion comes with the lawyer's terms | Default |
+| Stopping an account | They can read everything and change nothing | Default |
+| Prices are not in the admin yet | There is nothing to sell until they are agreed | Default |
 
 ## Open questions
 - Prices and AI budget.

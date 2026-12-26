@@ -6,8 +6,6 @@ import { For, Me, No, read, type Person } from "./http";
 import { load, save } from "./store";
 
 const GONE = "This business is no longer here.";
-/** Too chatty or too private for the activity list. */
-const QUIET = new Set(["tour.seen", "ask"]);
 
 @Injectable()
 export class Workspaces {
@@ -42,7 +40,7 @@ export class Workspaces {
         key,
         action.type,
         "id" in action ? action.id : null,
-        QUIET.has(action.type) ? "" : result.said,
+        result.said,
       ]);
       return { said: result.said, ws: next };
     });
@@ -56,7 +54,7 @@ export class WorkspaceController {
 
   @Get("workspace")
   async open(@Me() me: Person) {
-    return { ws: await this.workspaces.open(me.businessId!), email: me.email };
+    return { id: me.businessId, ws: await this.workspaces.open(me.businessId!), email: me.email };
   }
 
   @HttpCode(200)

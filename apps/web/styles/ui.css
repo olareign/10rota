@@ -96,3 +96,15 @@ dialog.box .acts { margin-top: 8px; justify-content: flex-end; }
 .logo-name .k { fill: var(--dot); }
 .logo-tiny .k { fill: #ffc9bb; }
 a:has(> .logo) { text-decoration: none; justify-self: start; }
+
+/* Busy: the spinner takes the place of the words, so the button keeps its size. */
+.b[aria-busy] { cursor: default; opacity: 0.75; }
+@media (prefers-reduced-motion: no-preference) {
+  .b[aria-busy] { position: relative; opacity: 1; color: transparent; }
+  .b[aria-busy] > * { visibility: hidden; }
+  .b[aria-busy]::after { content: ""; position: absolute; inset: 0; margin: auto; width: 20px; height: 20px; border: 2.5px solid var(--say); border-right-color: transparent; border-radius: 50%; animation: turn 0.7s linear infinite; }
+  .b.go[aria-busy]::after { border-color: var(--on); border-right-color: transparent; }
+  /* The button behind an open question isn't working yet; it is waiting for the answer. */
+  body:has(dialog.box[open]) .b[aria-busy]::after { visibility: hidden; }
+}
+.waiting { opacity: 0.55; transition: opacity 0.2s 0.12s; }

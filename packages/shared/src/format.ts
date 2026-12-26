@@ -30,6 +30,8 @@ export function showTimeLeft(iso: string, now: Date) {
   return `${Math.floor(minutes / 60)} h left to reply`;
 }
 
+export const showPosts = (n: number) => (n === 1 ? "1 post" : `${n} posts`);
+
 /** 09:00 becomes 9:00 AM. */
 export function showClock(hhmm: string) {
   const [h = 0, m = 0] = hhmm.split(":").map(Number);

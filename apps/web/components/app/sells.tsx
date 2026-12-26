@@ -4,7 +4,7 @@ import { sellsSchema } from "@10rota/shared";
 import { useState } from "react";
 import { Button, TextArea } from "@/components/ui";
 
-export function SellsForm({ sells, onSave }: { sells: string; onSave: (sells: string) => void }) {
+export function SellsForm({ sells, onSave }: { sells: string; onSave: (sells: string) => unknown }) {
   const [text, setText] = useState(sells);
   const [error, setError] = useState<string>();
   return (
@@ -25,8 +25,8 @@ export function SellsForm({ sells, onSave }: { sells: string; onSave: (sells: st
         look="go"
         onClick={() => {
           const ok = sellsSchema.safeParse(text);
-          if (ok.success) onSave(ok.data);
-          else setError(ok.error.issues[0]?.message);
+          if (ok.success) return onSave(ok.data);
+          setError(ok.error.issues[0]?.message);
         }}
       >
         Save

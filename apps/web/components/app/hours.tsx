@@ -8,7 +8,7 @@ const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((label, value
 const WEEK = [...DAYS.slice(1), DAYS[0]!];
 const TIMES = Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, "0")}:00`);
 
-export function HoursForm({ hours, onSave, save = "Save hours" }: { hours: Hours; onSave: (h: Hours) => void; save?: string }) {
+export function HoursForm({ hours, onSave, save = "Save hours" }: { hours: Hours; onSave: (h: Hours) => unknown; save?: string }) {
   const [now, setNow] = useState(hours);
   const id = useId();
   const check = hoursSchema.safeParse(now);

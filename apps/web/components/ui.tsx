@@ -14,13 +14,39 @@ import {
   useState,
   type ButtonHTMLAttributes,
   type InputHTMLAttributes,
+  type MouseEvent,
   type ReactNode,
   type TextareaHTMLAttributes,
 } from "react";
 import { LogoName, LogoTiny } from "./logo";
 
-export function Button({ look, className = "", ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { look?: "go" | "bare" | "icon" }) {
-  return <button type="button" {...rest} className={`b ${look ?? ""} ${className}`} />;
+type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "onClick"> & {
+  /** "plain" leaves the styling to where it sits, such as a list of links. */
+  look?: "go" | "bare" | "icon" | "plain";
+  /** For a form that is being sent. A button that does its own work shows this by itself. */
+  busy?: boolean;
+  onClick?: (e: MouseEvent<HTMLButtonElement>) => unknown;
+};
+/** While the work it started is going, it shows that it is busy and ignores more taps. */
+export function Button({ look, busy = false, className = "", onClick, ...rest }: ButtonProps) {
+  const [working, setWorking] = useState(false);
+  const wait = busy || working;
+  return (
+    <button
+      type="button"
+      {...rest}
+      aria-busy={wait || undefined}
+      className={look === "plain" ? className : `b ${look ?? ""} ${className}`}
+      onClick={(e) => {
+        if (wait) return e.preventDefault();
+        const work = onClick?.(e);
+        if (work instanceof Promise) {
+          setWorking(true);
+          void work.finally(() => setWorking(false));
+        }
+      }}
+    />
+  );
 }
 
 /** Full-colour picture icons, for things. Line icons (lucide) are for buttons and menus. */
@@ -150,8 +176,8 @@ export function Picks<T extends string | number>({
 
 /* ── One confirm box and one toast for the whole app ─────────────────────────────────────────────────────────────── */
 type Ask = { title: string; text: string; yes: string };
-type Note = { id: number; text: string; undo?: (() => void) | undefined };
-const Talk = createContext<{ confirm: (a: Ask) => Promise<boolean>; toast: (text: string, undo?: () => void) => void } | null>(null);
+type Note = { id: number; text: string; undo?: (() => unknown) | undefined };
+const Talk = createContext<{ confirm: (a: Ask) => Promise<boolean>; toast: (text: string, undo?: () => unknown) => void } | null>(null);
 
 export function useTalk() {
   const talk = useContext(Talk);
@@ -174,7 +200,7 @@ export function TalkProvider({ children }: { children: ReactNode }) {
   }, []);
   const drop = useCallback((id: number) => setNotes((all) => all.filter((n) => n.id !== id)), []);
   const toast = useCallback(
-    (text: string, undo?: () => void) => {
+    (text: string, undo?: () => unknown) => {
       if (!text) return;
       const id = ++count.current;
       setNotes([{ id, text, undo }]);

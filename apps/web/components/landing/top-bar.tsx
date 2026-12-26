@@ -14,6 +14,9 @@ export const TopBar = () => (
     </nav>
     <div>
       <ThemeButton />
+      <Link className="b enter" href="/sign-in">
+        Sign in
+      </Link>
       <Link className="b go" href="/start">
         Get started
       </Link>

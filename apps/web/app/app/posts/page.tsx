@@ -17,7 +17,7 @@ const SORTS = [
 
 export default function Posts() {
   return (
-    <PageOf loader="list">
+    <PageOf>
       {(ws, now) => (
         <>
           <Head title="Posts" />

@@ -42,7 +42,7 @@ function Reply({ lead }: { lead: Lead }) {
           const ok = replySchema.safeParse(text);
           if (!ok.success) return setError(ok.error.issues[0]?.message);
           if (await confirm({ title: `Send this to ${lead.name}?`, text: ok.data, yes: "Send reply" }))
-            if (run({ type: "lead.reply", id: lead.id, text: ok.data })) setText("");
+            if (await run({ type: "lead.reply", id: lead.id, text: ok.data })) setText("");
         }}
       >
         <Send />
@@ -56,7 +56,7 @@ export default function LeadPage() {
   const { id } = useParams<{ id: string }>();
   const run = useDo();
   return (
-    <PageOf loader="detail">
+    <PageOf>
       {(ws, now) => {
         const lead = ws.leads.find((l) => l.id === id);
         if (!lead) return <Gone what="lead" href="/app/leads" />;

@@ -1,6 +1,7 @@
 import { Body, Controller, Get, HttpCode, Inject, Injectable, Param, Post, Query } from "@nestjs/common";
 import {
   ADMIN_PAGE,
+  DID,
   adminActionSchema,
   businessQuery,
   historyQuery,
@@ -79,9 +80,12 @@ export class Admin {
     const id = z.uuid().safeParse(input);
     const { rows } = id.success ? await this.db.pool.query<BusinessRow>(`select ${ROW} ${FROM} and b.id = $1`, [id.data]) : { rows: [] };
     if (!rows[0]) throw new No(404, "This business isn’t here.");
-    const activity = await this.db.pool.query("select at, said as text from events where business_id = $1 and said <> '' order by id desc limit 20", [rows[0].id]);
+    const activity = await this.db.pool.query("select at, action from events where business_id = $1 and action <> all($2) order by id desc limit 20", [
+      rows[0].id,
+      Object.entries(DID).flatMap(([action, words]) => (words ? [] : [action])),
+    ]);
     const history = await this.db.pool.query<HistoryRow>(`select ${HISTORY} where h.business_id = $1 order by h.id desc limit 20`, [rows[0].id]);
-    return { ...rows[0], activity: activity.rows, history: history.rows };
+    return { ...rows[0], activity: activity.rows.map((e) => ({ at: e.at, text: DID[e.action as keyof typeof DID] ?? e.action })), history: history.rows };
   }
 
   async change(admin: Person, input: string, body: unknown): Promise<{ said: string; link?: string }> {

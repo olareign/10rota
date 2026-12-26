@@ -1,0 +1,54 @@
+/* Starts the database, our server and the web app together, for `pnpm dev` and `pnpm review`. */
+import { spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import path from "node:path";
+import { localDb } from "../apps/api/local-db.mjs";
+
+export const root = path.resolve(import.meta.dirname, "..");
+const api = path.join(root, "apps/api");
+const web = path.join(root, "apps/web");
+
+export const answers = async (url, seconds = 30) => {
+  for (let i = 0; i < seconds * 4; i++) {
+    if (await fetch(url).then((r) => r.ok, () => false)) return;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error(`${url} didn’t answer in ${seconds} seconds`);
+};
+const once = (args, env) =>
+  new Promise((done, fail) => {
+    let out = "";
+    const p = spawn("node", args, { cwd: api, env });
+    p.stdout.on("data", (d) => (out += d));
+    p.stderr.on("data", (d) => (out += d));
+    p.on("close", (code) => (code ? fail(new Error(out)) : done(out)));
+  });
+
+export async function startStack({ webPort, apiPort, live = false, keepIn, dbPort, log = "ignore", limits = "on" }) {
+  const db = await localDb({ keepIn, port: dbPort });
+  // A new key each time: only these two programs need it, so it never has to be written down.
+  const env = { ...process.env, DATABASE_URL: db.url, WEB_KEY: randomBytes(32).toString("hex"), WEB_URL: `http://localhost:${webPort}`, API_URL: `http://127.0.0.1:${apiPort}`, RATE_LIMITS: limits };
+  const running = [];
+  const stop = async () => {
+    for (const p of running) {
+      try {
+        process.kill(-p.pid);
+      } catch {
+        // Already stopped.
+      }
+    }
+    await db.stop();
+  };
+  try {
+    const tool = (name) => (live ? ["--import", "tsx", `src/${name}.ts`] : [`dist/${name}.js`]);
+    await once(tool("migrate"), env);
+    const run = (cmd, args, cwd, more) => running.push(spawn(cmd, args, { cwd, env: { ...env, ...more }, stdio: log, detached: true }));
+    run("node", [...(live ? ["--watch"] : []), ...tool("main")], api, { NODE_ENV: live ? "development" : "test", PORT: String(apiPort) });
+    run("npx", ["next", live ? "dev" : "start", "-p", String(webPort)], web, { NODE_ENV: live ? "development" : "production" });
+    await Promise.all([answers(`${env.API_URL}/health`), answers(`${env.WEB_URL}/terms`, 90)]);
+    return { env, stop, makeAdmin: async (email) => (await once([...tool("make-admin"), email], env)).match(/http\S+/)[0] };
+  } catch (e) {
+    await stop();
+    throw e;
+  }
+}

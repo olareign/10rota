@@ -12,10 +12,12 @@ export default function Terms() {
         <Logo />
       </Link>
       <h1>Terms and privacy</h1>
-      <p className="note">This is a draft. A lawyer will check the full wording before anyone can sign up.</p>
+      <p className="note">This is a draft. A lawyer will check the full wording before 10rota opens to everyone.</p>
       <h2>What we promise</h2>
       <p>Nothing goes out in your name until you approve it.</p>
       <p>Your business’s records are yours. Other businesses can’t see them.</p>
+      <p>We keep your business name, your email and what you do here. Your password is kept scrambled, so nobody can read it.</p>
+      <p>Our team can see how much you use 10rota. The admin pages don’t show your posts, leads or questions.</p>
       <p>You can ask for a copy of your records, or ask us to delete them.</p>
       <p>10rota staff are AI. They say so when someone asks.</p>
       <Link className="link" href="/start">

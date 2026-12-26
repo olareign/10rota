@@ -255,6 +255,7 @@
     .ring-hero { width: 520px; left: auto; right: calc(var(--to-edge) - 60px); bottom: auto; top: 70px; }
     .top { grid-template-columns: 1fr auto; }
     .top nav { display: none; }
+    .top .enter { display: none; }
     .first { grid-template-columns: minmax(0, 1fr); gap: 30px; }
     .strip { grid-template-columns: 1fr 1fr; row-gap: 34px; }
     .strip > :nth-child(3) { border: 0; }

@@ -16,7 +16,7 @@ const SORTS = [
 
 export default function Leads() {
   return (
-    <PageOf loader="list">
+    <PageOf>
       {(ws, now) => (
         <>
           <Head title="Leads" />
