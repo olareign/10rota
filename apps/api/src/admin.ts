@@ -1,0 +1,213 @@
+import { Body, Controller, Get, HttpCode, Inject, Injectable, Param, Post, Query } from "@nestjs/common";
+import {
+  ADMIN_PAGE,
+  adminActionSchema,
+  businessQuery,
+  historyQuery,
+  settingsSchema,
+  type BusinessDetail,
+  type BusinessFilter,
+  type BusinessRow,
+  type HistoryRow,
+  type Overview,
+  type Page,
+  type Settings,
+} from "@10rota/shared";
+import { z } from "zod";
+import { passwordLink } from "./auth";
+import { CONFIG, type Config } from "./config";
+import { Db, type Tx } from "./db";
+import { For, Me, No, read, type Person } from "./http";
+
+const USED = "(select count(*)::int from posts p where p.business_id = b.id and p.status in ('approved','sent','published','failed'))";
+/** Real businesses only. Samples are counted on the overview and never listed. */
+const FROM = "from businesses b join users u on u.business_id = b.id where not b.demo";
+const ROW = `b.id, b.name, b.kind, u.email, b.created_at as joined, b.seen_at as seen,
+  b.stopped_at is not null as stopped, b.removed_at is not null as removed, b.free_posts as "freePosts", ${USED} as approved,
+  (select count(*)::int from posts p where p.business_id = b.id) as posts,
+  (select count(*)::int from leads l where l.business_id = b.id) as leads,
+  b.sales_waiting_at as "waitingSince", b.sales_contacted_at is not null as contacted, u.forgot_at is not null as "forgotPassword"`;
+const HERE = "b.removed_at is null";
+const ONLY: Record<BusinessFilter, string> = {
+  all: HERE,
+  new: `${HERE} and b.created_at > now() - interval '7 days'`,
+  waiting: `${HERE} and b.sales_waiting_at is not null`,
+  used_up: `${HERE} and ${USED} >= b.free_posts`,
+  password: `${HERE} and u.forgot_at is not null`,
+  stopped: `${HERE} and b.stopped_at is not null`,
+  removed: "b.removed_at is not null",
+};
+const SORT = { newest: "b.created_at desc", oldest: "b.created_at", name: "lower(b.name)", seen: "b.seen_at desc" };
+const HISTORY = `h.id::text, h.at, u.email as who, b.name as business, h.text
+  from admin_history h join users u on u.id = h.admin_id left join businesses b on b.id = h.business_id`;
+/** Someone searching for "50%" means those characters, not "50 and anything". */
+const like = (text: string) => `%${text.replace(/[\\%_]/g, "\\$&")}%`;
+const paged = <T>(items: T[], total: number, page: number): Page<T> => ({ items, total, page, pageSize: ADMIN_PAGE, totalPages: Math.max(1, Math.ceil(total / ADMIN_PAGE)) });
+
+@Injectable()
+export class Admin {
+  constructor(
+    @Inject(Db) private readonly db: Db,
+    @Inject(CONFIG) private readonly config: Config,
+  ) {}
+
+  async overview(): Promise<Overview> {
+    const { rows } = await this.db.pool.query(
+      `select count(*) filter (where ${HERE})::int as businesses,
+         count(*) filter (where ${ONLY.new})::int as "thisWeek",
+         count(*) filter (where ${HERE} and b.seen_at > now() - interval '7 days')::int as "hereThisWeek",
+         coalesce(sum(${USED}) filter (where ${HERE}), 0)::int as approved,
+         count(*) filter (where ${ONLY.waiting} and b.sales_contacted_at is null)::int as waiting,
+         count(*) filter (where ${ONLY.password})::int as password,
+         count(*) filter (where ${ONLY.used_up})::int as used_up,
+         (select count(*)::int from businesses d where d.demo and d.created_at > now() - interval '1 day') as "samplesToday"
+       ${FROM}`,
+    );
+    const { waiting, password, used_up, ...rest } = rows[0];
+    return { ...rest, attention: { waiting, password, used_up } };
+  }
+
+  async businesses(input: unknown): Promise<Page<BusinessRow>> {
+    const { search, filter, sort, page } = read(businessQuery, input);
+    const where = `${FROM} and ${ONLY[filter]} and (b.name ilike $1 or u.email ilike $1)`;
+    const total = await this.db.pool.query<{ n: number }>(`select count(*)::int as n ${where}`, [like(search)]);
+    const { rows } = await this.db.pool.query<BusinessRow>(`select ${ROW} ${where} order by ${SORT[sort]}, b.id limit $2 offset $3`, [like(search), ADMIN_PAGE, (page - 1) * ADMIN_PAGE]);
+    return paged(rows, total.rows[0]!.n, page);
+  }
+
+  async business(input: string): Promise<BusinessDetail> {
+    const id = z.uuid().safeParse(input);
+    const { rows } = id.success ? await this.db.pool.query<BusinessRow>(`select ${ROW} ${FROM} and b.id = $1`, [id.data]) : { rows: [] };
+    if (!rows[0]) throw new No(404, "This business isn’t here.");
+    const activity = await this.db.pool.query("select at, said as text from events where business_id = $1 and said <> '' order by id desc limit 20", [rows[0].id]);
+    const history = await this.db.pool.query<HistoryRow>(`select ${HISTORY} where h.business_id = $1 order by h.id desc limit 20`, [rows[0].id]);
+    return { ...rows[0], activity: activity.rows, history: history.rows };
+  }
+
+  async change(admin: Person, input: string, body: unknown): Promise<{ said: string; link?: string }> {
+    const action = read(adminActionSchema, body);
+    const id = read(z.uuid("This business isn’t here."), input);
+    return this.db.system(async (tx) => {
+      const { rows } = await tx.query(
+        `select b.free_posts, b.stopped_at, b.removed_at, b.sales_waiting_at, b.sales_contacted_at, u.id as user_id ${FROM} and b.id = $1 for update of b, u`,
+        [id],
+      );
+      const b = rows[0];
+      if (!b) throw new No(404, "This business isn’t here.");
+      if (b.removed_at) throw new No(409, "This business has been removed.");
+      const set = (sql: string, ...more: unknown[]) => tx.query(`update businesses set rev = rev + 1, ${sql} where id = $1`, [id, ...more]);
+      const done = async (text: string, said: string) => {
+        await this.note(tx, admin, id, text);
+        return { said };
+      };
+      switch (action.type) {
+        case "free_posts":
+          if (b.free_posts === action.value) return { said: "No changes to save." };
+          await set("free_posts = $2", action.value);
+          return done(`Changed free posts from ${b.free_posts} to ${action.value}`, "Free posts changed.");
+        case "stop":
+          if (b.stopped_at) return { said: "Already stopped." };
+          await set("stopped_at = now()");
+          return done("Stopped the account", "Account stopped.");
+        case "open":
+          if (!b.stopped_at) return { said: "Already working." };
+          await set("stopped_at = null");
+          return done("Started the account again", "Account started again.");
+        case "contacted":
+          if (!b.sales_waiting_at) throw new No(409, "This business isn’t on the waiting list.");
+          if (b.sales_contacted_at) return { said: "Already marked." };
+          await set("sales_contacted_at = now()");
+          return done("Marked as contacted about the sales manager", "Marked as contacted.");
+        case "password_link": {
+          const link = await passwordLink(tx, b.user_id, this.config.WEB_URL);
+          await tx.query("update users set forgot_at = null where id = $1", [b.user_id]);
+          return { ...(await done("Made a new password link", "Link ready. It works once, for 24 hours.")), link };
+        }
+        case "remove":
+          await set("removed_at = now()");
+          await tx.query("update users set removed_at = now() where id = $1", [b.user_id]);
+          await tx.query("delete from sessions where user_id = $1", [b.user_id]);
+          return done("Removed the business", "Business removed.");
+      }
+    });
+  }
+
+  async history(input: unknown): Promise<Page<HistoryRow>> {
+    const { search, page } = read(historyQuery, input);
+    const where = "where h.text ilike $1 or b.name ilike $1 or u.email ilike $1";
+    const total = await this.db.pool.query<{ n: number }>(
+      `select count(*)::int as n from admin_history h join users u on u.id = h.admin_id left join businesses b on b.id = h.business_id ${where}`,
+      [like(search)],
+    );
+    const { rows } = await this.db.pool.query<HistoryRow>(`select ${HISTORY} ${where} order by h.id desc limit $2 offset $3`, [like(search), ADMIN_PAGE, (page - 1) * ADMIN_PAGE]);
+    return paged(rows, total.rows[0]!.n, page);
+  }
+
+  async settings(): Promise<Settings> {
+    const { rows } = await this.db.pool.query<Settings>('select free_posts as "freePosts", sign_ups_open as "signUpsOpen" from settings');
+    return rows[0]!;
+  }
+
+  async saveSettings(admin: Person, input: unknown) {
+    const next = read(settingsSchema, input);
+    return this.db.system(async (tx) => {
+      const old = (await tx.query("select * from settings for update")).rows[0];
+      await tx.query("update settings set free_posts = $1, sign_ups_open = $2", [next.freePosts, next.signUpsOpen]);
+      if (old.free_posts !== next.freePosts) await this.note(tx, admin, null, `Changed free posts for new businesses from ${old.free_posts} to ${next.freePosts}`);
+      if (old.sign_ups_open !== next.signUpsOpen) await this.note(tx, admin, null, next.signUpsOpen ? "Opened sign-ups" : "Closed sign-ups");
+      return { said: "Settings saved." };
+    });
+  }
+
+  private note(tx: Tx, admin: Person, businessId: string | null, text: string) {
+    return tx.query("insert into admin_history (admin_id, business_id, text) values ($1, $2, $3)", [admin.id, businessId, text]);
+  }
+}
+
+/** What the public site may know: how many free posts a new business gets, and whether it can join. */
+@For("public")
+@Controller("offer")
+export class OfferController {
+  constructor(@Inject(Admin) private readonly admin: Admin) {}
+  @Get()
+  offer() {
+    return this.admin.settings();
+  }
+}
+
+@For("admin")
+@Controller("admin")
+export class AdminController {
+  constructor(@Inject(Admin) private readonly admin: Admin) {}
+
+  @Get("overview")
+  overview() {
+    return this.admin.overview();
+  }
+  @Get("businesses")
+  businesses(@Query() query: unknown) {
+    return this.admin.businesses(query);
+  }
+  @Get("businesses/:id")
+  business(@Param("id") id: string) {
+    return this.admin.business(id);
+  }
+  @HttpCode(200)
+  @Post("businesses/:id")
+  change(@Me() me: Person, @Param("id") id: string, @Body() body: unknown) {
+    return this.admin.change(me, id, body);
+  }
+  @Get("history")
+  history(@Query() query: unknown) {
+    return this.admin.history(query);
+  }
+  @Get("settings")
+  settings() {
+    return this.admin.settings();
+  }
+  @HttpCode(200)
+  @Post("settings")
+  saveSettings(@Me() me: Person, @Body() body: unknown) {
+    return this.admin.saveSettings(me, body);
+  }
+}
