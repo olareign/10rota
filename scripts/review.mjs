@@ -225,7 +225,10 @@ const flows = [
       is(fits, `Walkthrough step ${i + 1} is off the screen or covers its button`);
       is(await page.evaluate(() => getComputedStyle(document.querySelector(".tour > i")).backdropFilter.includes("blur")), "The walkthrough doesn’t blur the page");
       await shot(page, `tour-phone-${i + 1}`);
+      // Finishing is saved on the server. Reloading before that is saved may show the walkthrough once more, by design.
+      const saved = i === 4 && page.waitForResponse((r) => r.request().method() === "POST" && r.ok());
       await tap(i === 4 ? "Start" : "Next");
+      if (saved) await (await saved).finished();
     }
     await page.reload();
     await see("Your next post is ready");
