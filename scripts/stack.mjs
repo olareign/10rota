@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import path from "node:path";
 import { localDb } from "../apps/api/local-db.mjs";
+import { mailbox } from "./mailbox.mjs";
 
 export const root = path.resolve(import.meta.dirname, "..");
 const api = path.join(root, "apps/api");
@@ -24,10 +25,11 @@ const once = (args, env) =>
     p.on("close", (code) => (code ? fail(new Error(out)) : done(out)));
   });
 
-export async function startStack({ webPort, apiPort, live = false, keepIn, dbPort, log = "ignore", limits = "on" }) {
+export async function startStack({ webPort, apiPort, mailPort, live = false, keepIn, dbPort, log = "ignore", limits = "on" }) {
   const db = await localDb({ keepIn, port: dbPort });
+  const mail = await mailbox(mailPort);
   // A new key each time: only these two programs need it, so it never has to be written down.
-  const env = { ...process.env, DATABASE_URL: db.url, WEB_KEY: randomBytes(32).toString("hex"), WEB_URL: `http://localhost:${webPort}`, API_URL: `http://127.0.0.1:${apiPort}`, RATE_LIMITS: limits };
+  const env = { ...process.env, DATABASE_URL: db.url, WEB_KEY: randomBytes(32).toString("hex"), WEB_URL: `http://localhost:${webPort}`, API_URL: `http://127.0.0.1:${apiPort}`, RATE_LIMITS: limits, RESEND_API_KEY: "local", RESEND_FROM: "10rota <hello@10rota.test>", RESEND_URL: `http://127.0.0.1:${mailPort}` };
   const running = [];
   const end = () => {
     for (const p of running.splice(0)) {
@@ -42,6 +44,7 @@ export async function startStack({ webPort, apiPort, live = false, keepIn, dbPor
   process.once("exit", end);
   const stop = async () => {
     end();
+    mail.close();
     await db.stop();
   };
   try {
@@ -52,7 +55,7 @@ export async function startStack({ webPort, apiPort, live = false, keepIn, dbPor
     run("node", [...(live ? ["--watch"] : []), "dist/main.js"], api, { NODE_ENV: live ? "development" : "test", PORT: String(apiPort) });
     run("npx", ["next", live ? "dev" : "start", "-p", String(webPort)], web, { NODE_ENV: live ? "development" : "production" });
     await Promise.all([answers(`${env.API_URL}/health`), answers(`${env.WEB_URL}/terms`, 90)]);
-    return { env, stop, makeAdmin: async (email) => (await once(["dist/make-admin.js", email], env)).match(/http\S+/)[0] };
+    return { env, mail, stop, makeAdmin: async (email) => (await once(["dist/make-admin.js", email], env)).match(/http\S+/)[0] };
   } catch (e) {
     await stop();
     throw e;

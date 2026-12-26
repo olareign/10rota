@@ -4,8 +4,9 @@ import { ASK_IDEAS } from "@10rota/shared";
 import { Send } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Head, PageOf } from "@/components/app/page-of";
+import { Staffer } from "@/components/app/staffer";
 import { useDo } from "@/components/app/use-do";
-import { Art, Button } from "@/components/ui";
+import { Button } from "@/components/ui";
 import { useWorkspace } from "@/lib/workspace";
 
 export default function Ask() {
@@ -32,8 +33,8 @@ export default function Ask() {
             <ol className="thread" aria-live="polite">
               {ws.chat.length === 0 && (
                 <li className="them hello">
-                  <Art name="bot-sparkle-24" size={40} />
-                  <p>Hello. I’m an AI helper. What would you like to know?</p>
+                  <Staffer look={ws.social.look} size={52} />
+                  <p>Hello, I’m {ws.social.name}. I’m AI. What would you like to know?</p>
                 </li>
               )}
               {ws.chat.map((m) => (

@@ -1,23 +1,34 @@
 "use client";
 
-import { Building2, History, House, Settings } from "lucide-react";
+import type { Me } from "@10rota/shared";
+import { Building2, CircleUserRound, History, House, Settings } from "lucide-react";
 import type { ReactNode } from "react";
-import { Frame } from "@/components/app/frame";
-import { SignOut } from "@/components/app/sign-out";
+import { Frame, type News } from "@/components/app/frame";
 
-export const AdminShell = ({ waiting, children }: { waiting?: number; children: ReactNode }) => (
-  <Frame
-    places={[
-      { href: "/admin", label: "Overview", icon: House },
-      { href: "/admin/businesses", label: "Businesses", icon: Building2, ...(waiting && { waiting }) },
-      { href: "/admin/history", label: "History", icon: History },
-      { href: "/admin/settings", label: "Settings", icon: Settings },
-    ]}
-    right={<SignOut />}
-  >
-    <div className="preview quiet">
-      <p>10rota admin</p>
-    </div>
-    {children}
-  </Frame>
-);
+const PLACES = [
+  { href: "/admin", label: "Overview", icon: House },
+  { href: "/admin/businesses", label: "Businesses", icon: Building2 },
+  { href: "/admin/history", label: "History", icon: History },
+  { href: "/admin/settings", label: "Settings", icon: Settings },
+];
+const YOU = [{ href: "/admin/account", label: "Account", icon: CircleUserRound }];
+
+export function AdminShell({ me = null, news = [], waiting, children }: { me?: Me | null; news?: readonly News[]; waiting?: number; children: ReactNode }) {
+  return (
+    <Frame
+      home="/admin"
+      me={me}
+      under="10rota admin"
+      links={YOU}
+      news={news}
+      find={{
+        label: "Search businesses",
+        look: (text) => [...PLACES, ...YOU].filter((p) => p.label.toLowerCase().includes(text.toLowerCase())).map((p) => ({ href: p.href, label: p.label, small: "Page" })),
+        all: (text) => `/admin/businesses?search=${encodeURIComponent(text)}`,
+      }}
+      groups={[{ places: PLACES.map((p) => (p.href === "/admin/businesses" ? { ...p, waiting } : p)) }, { label: "You", places: YOU.map((p) => ({ ...p, wide: true })) }]}
+    >
+      {children}
+    </Frame>
+  );
+}

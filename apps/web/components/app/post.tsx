@@ -22,7 +22,8 @@ export function PostCard({ post, business }: { post: Post; business: Workspace["
     if (await run({ type: "post.edit", id, caption: ok.data })) setDraft(null);
   };
   return (
-    <article className="card post">
+    <div className="post-box">
+      <article className="card post">
       <header>
         <span className="face">{business.name[0]}</span>
         <b>{business.name}</b>
@@ -133,6 +134,7 @@ export function PostCard({ post, business }: { post: Post; business: Workspace["
           </div>
         </>
       )}
-    </article>
+      </article>
+    </div>
   );
 }

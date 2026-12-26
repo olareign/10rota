@@ -18,6 +18,8 @@
 @keyframes scene-pop { from { opacity: 0; scale: 0.5; } }
 @keyframes bob { 50% { translate: 0 -10px; } }
 @keyframes turn { to { rotate: 360deg; } }
+@keyframes staff-idle { 0%, 100% { transform: none; } 30% { transform: scale(1.02, 1.035) rotate(-1.5deg); } 65% { transform: scale(1.01, 1.015) rotate(1.8deg) translateX(1.5%); } }
+@keyframes staff-hop { 35% { transform: translateY(-9%) rotate(-4deg); } 70% { transform: translateY(0) rotate(3deg); } }
 @keyframes tap { 40% { scale: 0.94; } }
 @keyframes ring { from { opacity: 0.8; scale: 1; } to { opacity: 0; scale: 1.6; } }
 @keyframes sk-in { from { opacity: 0; } }

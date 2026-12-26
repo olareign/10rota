@@ -4,7 +4,8 @@ import type { ReactNode } from "react";
 import { Art, Logo, ThemeButton } from "@/components/ui";
 import "@/styles/app.css";
 
-/** The page around signing up, signing in and choosing a password. */
+/** The page around signing up, signing in and choosing a password. The form comes first for a keyboard or screen reader, and
+    sits on the right. */
 export const Gate = ({ children }: { children: ReactNode }) => (
   <div className="gate">
     <main className="gate-form">

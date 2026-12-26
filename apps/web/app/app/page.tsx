@@ -1,16 +1,25 @@
 "use client";
 
-import { freePostsLeft, nextToReview, setupLeft, showTimeLeft, showWhen } from "@10rota/shared";
+import { TIME_ZONE, freePostsLeft, nextToReview, setupLeft, showTimeLeft, showWhen } from "@10rota/shared";
 import { ArrowRight, Check } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { Head, PageOf } from "@/components/app/page-of";
+import { PageOf } from "@/components/app/page-of";
 import { PostCard } from "@/components/app/post";
+import { SalesManager } from "@/components/app/sales";
+import { Staffer } from "@/components/app/staffer";
 import { Art, Brand } from "@/components/ui";
+import { useHere } from "@/lib/workspace";
 
-const SETUP_AT: Record<string, string> = { sells: "/app/business", hours: "/app/staff", accounts: "/app/staff" };
+const SETUP_AT: Record<string, string> = { about: "/app/business", hours: "/app/staff", accounts: "/app/staff" };
+
+const hello = (now: Date) => {
+  const h = Number(now.toLocaleString("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: TIME_ZONE }));
+  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+};
 
 export default function Home() {
+  const { me } = useHere();
   return (
     <PageOf>
       {(ws, now) => {
@@ -26,12 +35,23 @@ export default function Home() {
         const failed = ws.posts.find((p) => p.status === "failed");
         return (
           <>
-            <Head title={post ? "Your next post is ready" : "You’re all caught up"} text={ws.business.name} />
+            <div className="welcome">
+              <Staffer look={ws.social.look} size={84} resting={ws.social.paused} />
+              <div>
+                <h1>
+                  {hello(now)}
+                  {me.name && `, ${me.name.split(" ")[0]}`}
+                </h1>
+                <p className="soft-text">
+                  {ws.social.paused ? `${ws.social.name} is taking a break.` : post ? `${ws.social.name} has ${waiting === 1 ? "a post" : `${waiting} posts`} ready for you to check.` : "You’re all caught up."}
+                </p>
+              </div>
+            </div>
             {ws.social.paused && (
               <p className="note">
                 <Art name="clock-alarm-48" size={22} />
                 <span>
-                  Your social media manager is paused.{" "}
+                  {ws.social.name} is paused, so nothing new is made.{" "}
                   <Link className="link" href="/app/staff">
                     Start again
                   </Link>
@@ -49,7 +69,7 @@ export default function Home() {
                 </span>
               </p>
             )}
-            <div className="figures">
+            <div className="figures four">
               <Link className="card" href="/app/posts">
                 <Art name="image-48" size={36} />
                 <span>
@@ -72,12 +92,19 @@ export default function Home() {
                   </b>
                 </span>
               </Link>
+              <Link className="card" href="/app/posts">
+                <Art name="calendar-48" size={36} />
+                <span>
+                  Coming up<b>{ws.posts.filter((p) => p.status === "approved").length}</b>
+                </span>
+              </Link>
             </div>
-            <div className="cols">
+            <div className="cols home reorder">
+              <div className="stack">
               {post ? (
                 <section>
                   <div className="over">
-                    <h2>{post.topic}</h2>
+                    <h2>Next post: {post.topic}</h2>
                     <span className="soft-text small">Planned for {showWhen(post.goesOut, now)}</span>
                   </div>
                   <PostCard key={post.id} post={post} business={ws.business} />
@@ -92,6 +119,28 @@ export default function Home() {
                   </Link>
                 </section>
               )}
+              <div className="late">
+                {coming.length > 0 && (
+                  <section className="card">
+                    <h2>After that</h2>
+                    <ul className="coming">
+                      {coming.map((p) => (
+                        <li key={p.id}>
+                          <Link href={`/app/posts/${p.id}`}>
+                            <Image className="thumb" src={p.image} alt="" width={112} height={112} />
+                            <span>
+                              <b>{p.topic}</b>
+                              <small>{showWhen(p.goesOut, now)}</small>
+                            </span>
+                            {p.status === "approved" && <Art name="checkmark-circle-48" size={24} />}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
+              </div>
+              </div>
               <div className="stack soft">
                 {setup.some((s) => !s.done) && (
                   <section className="card">
@@ -135,25 +184,7 @@ export default function Home() {
                     <p>People who want to buy will show here.</p>
                   </section>
                 )}
-                {coming.length > 0 && (
-                  <section className="card">
-                    <h2>Coming up</h2>
-                    <ul className="coming">
-                      {coming.map((p) => (
-                        <li key={p.id}>
-                          <Link href={`/app/posts/${p.id}`}>
-                            <Image className="thumb" src={p.image} alt="" width={112} height={112} />
-                            <span>
-                              <b>{p.topic}</b>
-                              <small>{showWhen(p.goesOut, now)}</small>
-                            </span>
-                            {p.status === "approved" && <Art name="checkmark-circle-48" size={24} />}
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                )}
+                <SalesManager ws={ws} />
               </div>
             </div>
           </>

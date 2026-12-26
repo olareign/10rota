@@ -43,6 +43,13 @@ export function BusinessActions({ b }: { b: BusinessDetail }) {
           {!b.contacted && <Button onClick={() => run({ type: "contacted" })}>Mark as contacted</Button>}
         </section>
       )}
+      {!b.confirmed && (
+        <section className="card stack">
+          <h2>Email</h2>
+          <p className="soft-text">They haven’t confirmed {b.email} yet, so they can’t approve posts.</p>
+          <Button onClick={() => run({ type: "confirm_email" })}>Send a new code</Button>
+        </section>
+      )}
       <section className="card stack">
         <h2>Password</h2>
         <p className="soft-text">{b.forgotPassword ? "They asked for a new password. " : ""}Make a link and send it to {b.email} yourself. It works once, for 24 hours.</p>

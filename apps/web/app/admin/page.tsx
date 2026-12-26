@@ -3,6 +3,7 @@ import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { Head } from "@/components/app/page-of";
 import { Art } from "@/components/ui";
+import { attention } from "@/lib/attention";
 import { load } from "@/lib/server";
 
 export default async function AdminHome() {
@@ -13,12 +14,7 @@ export default async function AdminHome() {
     ["people-chat-48", "Here this week", o.hereThisWeek, "/admin/businesses?sort=seen"],
     ["checkmark-circle-48", "Posts approved", o.approved, "/admin/businesses"],
   ] as const;
-  const attention = [
-    [o.attention.password, "asked for a new password", "/admin/businesses?filter=password"],
-    [o.attention.waiting, "waiting to hear about the sales manager", "/admin/businesses?filter=waiting"],
-    [o.attention.used_up, "used all their free posts", "/admin/businesses?filter=used_up"],
-  ] as const;
-  const open = attention.filter(([n]) => n > 0);
+  const open = attention(o);
   return (
     <div className="page">
       <Head title="Overview" />
@@ -37,10 +33,10 @@ export default async function AdminHome() {
         <h2>Needs attention</h2>
         {open.length ? (
           <ul className="todo">
-            {open.map(([n, words, href]) => (
+            {open.map(({ n, words, href, alone }) => (
               <li key={href}>
                 <Link href={href}>
-                  <b>{n}</b>
+                  {!alone && <b>{n}</b>}
                   {words}
                   <ArrowRight />
                 </Link>

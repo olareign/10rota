@@ -24,5 +24,9 @@ services:
         sync: false
       - key: MIGRATE_URL # Neon, direct
         sync: false
+      - key: RESEND_API_KEY # switches emails on
+        sync: false
+      - key: RESEND_FROM # like: 10rota <hello@example.com>, on a domain Resend has checked
+        sync: false
       - key: WEB_KEY # the same value as the website's
         sync: false

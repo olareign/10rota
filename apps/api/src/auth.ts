@@ -263,7 +263,7 @@ export class Auth {
     return this.db.system(async (tx) => {
       await tx.query("delete from businesses where id in (select id from businesses where demo and expires_at < now() order by expires_at limit 50 for update skip locked)");
       const id = await create(tx, demoWorkspace(new Date()), SAMPLE_FOR);
-      const user = await tx.query<{ id: string }>("insert into users (role, business_id) values ('owner', $1) returning id", [id]);
+      const user = await tx.query<{ id: string }>("insert into users (role, business_id, name) values ('owner', $1, 'Ada Obi') returning id", [id]);
       return { token: await this.signedIn(tx, user.rows[0]!.id, SAMPLE_FOR), role: "owner" as const };
     });
   }

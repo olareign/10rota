@@ -1,5 +1,5 @@
 import "server-only";
-import { FREE_POSTS, type Settings } from "@10rota/shared";
+import { FREE_POSTS, type Me, type Settings } from "@10rota/shared";
 import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
@@ -8,7 +8,6 @@ import { z } from "zod";
    read, and never reaches a page. */
 
 export type Answer<T> = { ok: true; data: T } | { ok: false; status: number; error: string; field?: string };
-export type Me = { role: "owner" | "admin"; email: string | null };
 
 const COOKIE = "rota_session";
 const settings = () => z.object({ API_URL: z.url(), WEB_KEY: z.string().min(32) }).parse(process.env);
@@ -50,7 +49,7 @@ export async function load<T>(path: string, otherHome: "/app" | "/admin"): Promi
   const got = await call<T>(path);
   if (got.ok) return got.data;
   if (got.status === 401) redirect("/sign-in");
-  if (got.status === 403) redirect(otherHome);
+  if (got.status === 403) redirect(got.field === "code" ? "/confirm" : otherHome);
   if (got.status === 404) notFound();
   throw new Error(got.error);
 }
@@ -59,6 +58,15 @@ export async function whoIsHere(): Promise<Me | null> {
   if (!(await cookies()).has(COOKIE)) return null;
   const me = await call<Me>("/auth/me");
   return me.ok ? me.data : null;
+}
+
+/** The signed-in person's picture, passed straight through. */
+export async function myPhoto(): Promise<ArrayBuffer | null> {
+  const token = (await cookies()).get(COOKIE)?.value;
+  if (!token) return null;
+  const { API_URL, WEB_KEY } = settings();
+  const res = await fetch(`${API_URL}/auth/photo`, { signal: AbortSignal.timeout(WAIT), cache: "no-store", headers: { "x-web-key": WEB_KEY, authorization: `Bearer ${token}` } }).catch(() => null);
+  return res?.ok ? res.arrayBuffer() : null;
 }
 
 /** Remembers a sign-in on this device, and ends the one that was there before. */

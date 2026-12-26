@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import type { z } from "zod";
 import type { Answer } from "./server";
 
@@ -41,7 +41,7 @@ export function useForm<S extends z.ZodObject, F extends Record<keyof z.infer<S>
       name: k,
       value: String(form[k]),
       error: errors[k],
-      onChange: (e: ChangeEvent<HTMLInputElement>) => set(k, e.target.value as F[Key]),
+      onChange: (e: { target: { value: string } }) => set(k, e.target.value as F[Key]),
       onBlur: () => form[k] !== "" && setErrors({ ...errors, [k]: check(form).found[k] }),
     }),
     props: {

@@ -65,17 +65,17 @@ export function ForgotForm() {
     setDone(got.ok);
     return got;
   });
-  if (done) return <Finished title="We’ve got your request" text="If that email has an account, our team will send you a link to choose a new password." href="/sign-in" words="Back to sign in" />;
+  if (done) return <Finished title="Check your email" text="If that email has an account, a link to choose a new password is on its way. It works for an hour. Look in your spam folder too." href="/sign-in" words="Back to sign in" />;
   return (
     <form className="stack soft" {...f.props}>
       <div>
         <h1>Forgot your password?</h1>
-        <p className="soft-text">Tell us your email and our team will send you a link to choose a new one.</p>
+        <p className="soft-text">Tell us your email and we’ll send you a link to choose a new one.</p>
       </div>
       {f.problem && <Problem>{f.problem}</Problem>}
       <Input {...EMAIL} {...f.text("email")} />
       <Button type="submit" look="go" className="big" busy={f.busy}>
-        Ask for a link
+        Send me a link
       </Button>
       <p className="soft-text">
         <Link className="link" href="/sign-in">

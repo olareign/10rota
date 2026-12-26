@@ -16,7 +16,8 @@ export default function Terms() {
       <h2>What we promise</h2>
       <p>Nothing goes out in your name until you approve it.</p>
       <p>Your business’s records are yours. Other businesses can’t see them.</p>
-      <p>We keep your business name, your email and what you do here. Your password is kept scrambled, so nobody can read it.</p>
+      <p>We keep your name, your email, your picture if you add one, what you tell us about your business, and what you do here. Your password is kept scrambled, so nobody can read it.</p>
+      <p>We email you only about your account: codes, password links, and a note when your password or email changes. Resend delivers these for us.</p>
       <p>Our team can see how much you use 10rota. The admin pages don’t show your posts, leads or questions.</p>
       <p>You can ask for a copy of your records, or ask us to delete them.</p>
       <p>10rota staff are AI. They say so when someone asks.</p>

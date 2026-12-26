@@ -1,10 +1,11 @@
 "use client";
 
+import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Button, useTalk } from "@/components/ui";
 import { signOut } from "@/lib/actions";
 
-export function SignOut({ words = "Sign out", look }: { words?: string; look?: "bare" }) {
+export function SignOut({ words = "Sign out", look }: { words?: string; look?: "bare" | "plain" }) {
   const router = useRouter();
   const { toast } = useTalk();
   return (
@@ -19,6 +20,7 @@ export function SignOut({ words = "Sign out", look }: { words?: string; look?: "
         }
       }}
     >
+      {look === "plain" && <LogOut />}
       {words}
     </Button>
   );

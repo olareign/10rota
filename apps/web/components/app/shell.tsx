@@ -1,32 +1,91 @@
 "use client";
 
-import { House, Image as Picture, MessageCircle, Store, UserRound, Users } from "lucide-react";
+import { CircleUserRound, House, Image as Picture, MessageCircle, Store, UserRound, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { Art, Button, useTalk } from "@/components/ui";
-import { useHere, useWorkspace } from "@/lib/workspace";
-import { Frame } from "./frame";
+import { Art, Button, postLabel, useTalk } from "@/components/ui";
+import { useHere, useMe, useWorkspace } from "@/lib/workspace";
+import type { Found } from "./finder";
+import { Frame, type News } from "./frame";
 import { useSample } from "./sample";
 import { SignOut } from "./sign-out";
+import { Staffer } from "./staffer";
 import { Tour } from "./tour";
+
+const PAGES: Found[] = [
+  { href: "/app", label: "Home", small: "Page" },
+  { href: "/app/posts", label: "Posts", small: "Page" },
+  { href: "/app/leads", label: "Leads", small: "Page" },
+  { href: "/app/staff", label: "Staff, hours and accounts", small: "Page" },
+  { href: "/app/ask", label: "Ask", small: "Page" },
+  { href: "/app/business", label: "Your business", small: "Page" },
+  { href: "/app/account", label: "Your account and password", small: "Page" },
+];
+const LINKS = [
+  { href: "/app/account", label: "Account", icon: CircleUserRound },
+  { href: "/app/business", label: "Business", icon: Store },
+];
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** Also drawn while the records load, so the menu is there from the first moment. */
 export function Shell({ children }: { children: ReactNode }) {
   const ws = useWorkspace();
+  const me = useMe();
+  const waiting = ws?.posts.filter((p) => p.status === "review").length ?? 0;
+  const fresh = ws?.leads.filter((l) => l.status === "new").length ?? 0;
+  const failed = ws?.posts.filter((p) => p.status === "failed") ?? [];
+  const news: News[] = [
+    ...(me && !me.confirmed ? [{ href: "/confirm", text: "Confirm your email" }] : []),
+    ...failed.map((p) => ({ href: `/app/posts/${p.id}`, text: `“${p.topic}” didn’t go out` })),
+    ...(waiting ? [{ href: "/app/posts", text: `${count(waiting, "post is", "posts are")} waiting for you to check` }] : []),
+    ...(fresh ? [{ href: "/app/leads", text: `${count(fresh, "new lead", "new leads")} to answer` }] : []),
+  ];
+  const duty = ws?.social.paused ? "Taking a break" : waiting ? "Waiting for you" : "On the job";
+  const look = (text: string): Found[] => {
+    const has = (...words: string[]) => words.join(" ").toLowerCase().includes(text.toLowerCase());
+    return [
+      ...PAGES.filter((p) => has(p.label)),
+      ...(ws?.posts.filter((p) => has(p.topic, p.caption)).map((p) => ({ href: `/app/posts/${p.id}`, label: p.topic, small: `Post, ${postLabel(p.status).toLowerCase()}` })) ?? []),
+      ...(ws?.leads.filter((l) => has(l.name, l.product)).map((l) => ({ href: `/app/leads/${l.id}`, label: l.name, small: `Lead, ${l.product}` })) ?? []),
+    ];
+  };
   return (
     <Frame
-      places={[
-        { href: "/app", label: "Home", icon: House, tour: "home" },
-        { href: "/app/posts", label: "Posts", icon: Picture, tour: "posts", waiting: ws?.posts.filter((p) => p.status === "review").length },
-        { href: "/app/leads", label: "Leads", icon: Users, tour: "leads", waiting: ws?.leads.filter((l) => l.status === "new").length },
-        { href: "/app/staff", label: "Staff", icon: UserRound, tour: "staff" },
-        { href: "/app/ask", label: "Ask", icon: MessageCircle, tour: "ask" },
+      home="/app"
+      me={me}
+      under={ws?.business.name ?? ""}
+      links={LINKS}
+      news={news}
+      find={{ label: "Search posts and leads", look }}
+      groups={[
+        { places: [{ href: "/app", label: "Home", icon: House }] },
+        {
+          label: "Work",
+          places: [
+            { href: "/app/posts", label: "Posts", icon: Picture, tour: "posts", waiting },
+            { href: "/app/leads", label: "Leads", icon: Users, tour: "leads", waiting: fresh },
+          ],
+        },
+        {
+          label: "Team",
+          places: [
+            { href: "/app/staff", label: "Staff", icon: UserRound, tour: "staff" },
+            { href: "/app/ask", label: "Ask", icon: MessageCircle, tour: "ask" },
+          ],
+        },
+        { label: "You", places: LINKS.map((l) => ({ ...l, wide: true })).reverse() },
       ]}
-      right={
-        <Link className="b icon" href="/app/business" aria-label="Your business">
-          <Store />
-        </Link>
+      card={
+        ws && (
+          <Link className="on-duty" href="/app/staff" aria-label={`${ws.social.name}: ${duty}`}>
+            <Staffer look={ws.social.look} size={52} resting={ws.social.paused} />
+            <span>
+              <b>{ws.social.name}</b>
+              <small>{duty}</small>
+            </span>
+          </Link>
+        )
       }
     >
       {ws && <Preview />}
@@ -36,7 +95,7 @@ export function Shell({ children }: { children: ReactNode }) {
 }
 
 function Preview() {
-  const { ws, send } = useHere();
+  const { ws, me, send } = useHere();
   const home = usePathname() === "/app";
   const { confirm } = useTalk();
   const again = useSample();
@@ -66,6 +125,17 @@ function Preview() {
           )}
         </div>
       </div>
+      {!me.confirmed && (
+        <div className="note stopped">
+          <Art name="mail-48" size={22} />
+          <span>
+            Confirm your email to start approving posts.{" "}
+            <Link className="link" href="/confirm">
+              Enter the code
+            </Link>
+          </span>
+        </div>
+      )}
       {ws.stopped && (
         <p className="note bad stopped">
           <Art name="clock-alarm-48" size={22} />

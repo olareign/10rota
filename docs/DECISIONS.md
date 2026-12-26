@@ -22,7 +22,15 @@
 | Server | NestJS and Postgres, with row-level security. No Redis or queue yet | The usual stack. Nothing needs a queue until posts are sent |
 | Database on a developer's computer | Postgres from npm, started by `pnpm dev` | Real Postgres without Docker |
 | Posts and leads are saved whole, as one JSON value each | The shared rules work on whole records, and the shared schema checks them on every read | Split into columns when we need to report on them |
-| Password links are made by an admin and sent by hand | No email service is chosen, and the product must not need mail setup | Default, until email is added |
+| Emails go through Resend | The owner's account. The people using 10rota set nothing up | Owner |
+| Confirming an email is a 6-digit code, not a link | It keeps someone on the page they are on, and a mail scanner can't use it up | Default |
+| Not confirmed yet | They can look around and set up, but not approve, reply or connect | Default. Taste first |
+| Admins type an emailed code at every sign-in | An admin can see every business | Default |
+| "What do you sell?" became introducing the business | Not everyone sells: some want bookings, sign-ups or to be known | Owner |
+| Forms on the right, picture on the left | | Owner |
+| Signed-in pages use the full width | Like Dosinex | Owner |
+| Staff faces come from SCIMS | Moved gently with CSS, still when less motion is asked for | Owner |
+| Profile pictures are cut to 256 px in the browser and kept in the database | Small enough that no file storage is needed yet | Default |
 | Admin can't read posts, leads or questions | Privacy. The admin sees counts and what kind of thing was done | Default |
 | Removing a business keeps its records | A mistake can be put right. Full deletion comes with the lawyer's terms | Default |
 | Stopping an account | They can read everything and change nothing | Default |

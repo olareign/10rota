@@ -32,11 +32,13 @@
   --r-l: 24px;
   --ctl-h: 46px;
   --gutter: 40px;
+  /* The space at the sides of a signed-in page. */
+  --pad: 32px;
 }
 [data-theme="light"] { color-scheme: light; }
 [data-theme="dark"] { color-scheme: dark; }
-@media (max-width: 1099px) { :root { --gutter: 24px; } }
-@media (max-width: 699px) { :root { --gutter: 16px; } }
+@media (max-width: 1099px) { :root { --gutter: 24px; --pad: 22px; } }
+@media (max-width: 699px) { :root { --gutter: 16px; --pad: 16px; } }
 
 * { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }

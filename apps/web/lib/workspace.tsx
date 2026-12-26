@@ -1,6 +1,6 @@
 "use client";
 
-import type { Action, Workspace } from "@10rota/shared";
+import type { Action, Me, Workspace } from "@10rota/shared";
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { act } from "./actions";
@@ -9,11 +9,11 @@ import { newKey } from "./new-key";
 /* Where the screens read and change records. The server owns them; this holds the latest answer. */
 
 export type Done = { ok: true; said: string } | { ok: false; error: string };
-type Here = { ws: Workspace; email: string | null; now: Date; send: (a: Action) => Promise<Done> };
+type Here = { ws: Workspace; me: Me; now: Date; send: (a: Action) => Promise<Done> };
 const Place = createContext<Here | null>(null);
 
 const MINUTE = 60_000;
-export function WorkspaceProvider({ first, email, at, children }: { first: Workspace; email: string | null; at: string; children: ReactNode }) {
+export function WorkspaceProvider({ first, me, at, children }: { first: Workspace; me: Me; at: string; children: ReactNode }) {
   const router = useRouter();
   const [latest, setLatest] = useState(first);
   const [now, setNow] = useState(() => new Date(at));
@@ -56,7 +56,7 @@ export function WorkspaceProvider({ first, email, at, children }: { first: Works
     },
     [router],
   );
-  const here = useMemo(() => ({ ws, email, now, send }), [ws, email, now, send]);
+  const here = useMemo(() => ({ ws, me, now, send }), [ws, me, now, send]);
   return <Place value={here}>{children}</Place>;
 }
 
@@ -67,4 +67,5 @@ export const useHere = () => {
 };
 /** null while the records are still on their way, which only the menu ever sees. */
 export const useWorkspace = () => useContext(Place)?.ws ?? null;
+export const useMe = () => useContext(Place)?.me ?? null;
 export const useNow = () => useHere().now;

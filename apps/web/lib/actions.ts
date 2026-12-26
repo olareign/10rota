@@ -1,22 +1,32 @@
 "use server";
 
-import type { Action, AdminAction, Settings, Workspace } from "@10rota/shared";
+import type { Action, AdminAction, Me, Settings, Workspace } from "@10rota/shared";
 import { refresh, revalidatePath } from "next/cache";
-import { call, remember, whoIsHere, type Answer, type Me } from "./server";
+import { call, remember, whoIsHere, type Answer } from "./server";
 
 /* What a browser may ask us to do. Every input is checked again by our server, so these only pass it on. */
 
-type Entered = { role: Me["role"] };
+type Entered = { role: Me["role"]; /** Whether the code to confirm their email went out. */ emailed?: "sent" | "failed" | "off" };
 async function enter(got: Answer<Entered & { token: string }>): Promise<Answer<Entered>> {
   if (!got.ok) return got;
   await remember(got.data.token);
-  return { ok: true, data: { role: got.data.role } };
+  const { role, emailed } = got.data;
+  return { ok: true, data: { role, ...(emailed && { emailed }) } };
 }
 export const signUp = async (form: unknown) => enter(await call("/auth/sign-up", { method: "POST", body: form }));
 export const signIn = async (form: unknown) => enter(await call("/auth/sign-in", { method: "POST", body: form }));
 export const signOut = async () => remember(null);
 export const forgot = async (form: unknown) => call<null>("/auth/forgot", { method: "POST", body: form });
 export const newPassword = async (form: unknown) => call<null>("/auth/new-password", { method: "POST", body: form });
+
+const post = <T>(path: string, body?: unknown) => call<T>(path, { method: "POST", ...(body !== undefined && { body }) });
+export const sendCode = async () => post<{ email: string }>("/auth/code");
+export const confirmCode = async (form: unknown) => post<{ email: string }>("/auth/confirm", form);
+export const changeEmail = async (form: unknown) => post<{ email: string }>("/auth/email", form);
+export const changePassword = async (form: unknown) => post<null>("/auth/password", form);
+export const saveName = async (form: unknown) => post<null>("/auth/profile", form);
+export const savePhoto = async (form: { photo: string | null }) => post<null>("/auth/photo", form);
+export const signOutOthers = async () => post<{ others: number }>("/auth/sign-out-others");
 
 /** Opens a fresh sample shop. Someone signed in to a real account is asked first, because this signs them out of it. */
 export async function openSample(leave: boolean): Promise<Answer<Entered> | { ok: false; signedInAs: string }> {

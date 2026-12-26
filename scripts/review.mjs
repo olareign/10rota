@@ -42,12 +42,12 @@ if (!quick && !only) {
 }
 
 // Limits are off only because every check here comes from one address. The server tests cover them.
-const stack = await startStack({ webPort: PORT, apiPort: 3212, limits: "off" });
+const stack = await startStack({ webPort: PORT, apiPort: 3212, mailPort: 3213, limits: "off" });
 const BOSS = { email: "boss@10rota.test", password: "the admin password" };
 const bossLink = await stack.makeAdmin(BOSS.email);
 
 const browser = await chromium.launch({ channel: "chrome" });
-const SIZES = { phone: [390, 844], tablet: [768, 1024], desktop: [1280, 800] };
+const SIZES = { phone: [390, 844], tablet: [768, 1024], desktop: [1280, 800], wide: [1766, 960] };
 
 async function open({ size = "desktop", theme = "light", motion = "reduce", ...more } = {}) {
   const [width, height] = SIZES[size];
@@ -68,18 +68,39 @@ const enter = async (page, { email, password }) => {
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
 };
+/** An admin also types the code that was emailed to them. Done once: asking again and again runs into our own limit on codes. */
+let boss;
+const enterBoss = async (page) => {
+  if (boss) {
+    await page.context().clearCookies();
+    await page.context().addCookies(boss);
+    return page.goto(`${URL}/admin`);
+  }
+  const before = stack.mail.codes(BOSS.email);
+  await enter(page, BOSS);
+  await page.waitForURL("**/confirm");
+  await page.getByLabel("Your code").fill(await stack.mail.code(BOSS.email, before));
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.waitForURL("**/admin");
+  boss = (await page.context().cookies()).filter((c) => c.name === "rota_session");
+};
+const signUp = async (page, { person, name, email, password }) => {
+  await page.getByLabel("Your name").fill(person);
+  await page.getByLabel("Business name").fill(name);
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByRole("checkbox").last().check();
+  await page.getByRole("button", { name: "Start free" }).click();
+};
 let people = 0;
 /** Signs up a business and stops at its Home page. */
 const join = async (page, name) => {
   const who = { email: `owner${++people}@example.com`, password: "a long password" };
   await page.goto(`${URL}/start`);
-  await page.getByLabel("Business name").fill(name);
-  await page.getByRole("radio", { name: "Fashion" }).check();
-  await page.getByLabel("Email").fill(who.email);
-  await page.getByLabel("Password", { exact: true }).fill(who.password);
-  await page.getByRole("checkbox").last().check();
-  await page.getByRole("button", { name: "Show me my post" }).click();
-  for (const next of ["Help us sound like you", "When should your staff work?"]) {
+  await signUp(page, { person: "Ada Obi", name, ...who });
+  await page.getByLabel("Your code").fill(await stack.mail.code(who.email));
+  await page.getByRole("button", { name: "Confirm my email" }).click();
+  for (const next of ["Introduce your business", "What makes it yours?", "Meet your social media manager"]) {
     await page.getByRole("heading", { name: next }).waitFor();
     await page.getByRole("button", { name: "Skip for now" }).click();
   }
@@ -129,6 +150,7 @@ const PAGES = [
   ["staff", "/app/staff"],
   ["ask", "/app/ask"],
   ["business", "/app/business"],
+  ["account", "/app/account"],
 ];
 const ADMIN_PAGES = () => [
   ["admin", "/admin"],
@@ -136,6 +158,7 @@ const ADMIN_PAGES = () => [
   ["admin-business", `/admin/businesses/${shopId}`],
   ["admin-history", "/admin/history"],
   ["admin-settings", "/admin/settings"],
+  ["admin-account", "/admin/account"],
 ];
 const PUBLIC_PAGES = [
   ["landing", "/"],
@@ -149,9 +172,9 @@ const PUBLIC_PAGES = [
 const SETS = [
   ["Public", async () => {}, () => PUBLIC_PAGES],
   ["Owner", (page) => sample(page), () => PAGES],
-  ["Admin", (page) => enter(page, BOSS).then(() => page.waitForURL("**/admin")), ADMIN_PAGES],
+  ["Admin", enterBoss, ADMIN_PAGES],
 ].filter(([who]) => `${who} pages`.toLowerCase().includes(only));
-const looks = SETS.flatMap(([who, begin, pages]) => Object.keys(SIZES).flatMap((size) => ["light", "dark"].map((theme) => async () => {
+const looks = SETS.flatMap(([who, begin, pages]) => Object.keys(SIZES).flatMap((size) => (size === "wide" ? ["light"] : ["light", "dark"]).map((theme) => async () => {
   const { page, errors, context } = await open({ size, theme });
   const problems = [];
   try {
@@ -199,22 +222,45 @@ const is = (ok, message) => {
 };
 
 const flows = [
-  flow("New owner: sign up, setup, walkthrough, approve, undo", { size: "phone", motion: "no-preference" }, async ({ page, see, tap }) => {
+  flow("New owner: sign up, confirm email, introduce the business, walkthrough, approve, undo", { size: "phone", motion: "no-preference" }, async ({ page, see, tap }) => {
+    const bola = { person: "Bola Ade", name: "Bola Apps", email: "bola@example.com", password: "a long password" };
     await page.goto(`${URL}/start`);
-    await tap("Show me my post");
+    await tap("Start free");
     await see("Enter your business name");
     await see("Tick the box to agree to the terms");
-    await page.getByLabel("Business name").fill("Bola Kitchen");
-    await page.getByRole("radio", { name: "Food and drinks" }).check();
-    await page.getByLabel("Email").fill("bola@example.com");
-    await page.getByLabel("Password", { exact: true }).fill("a long password");
-    await page.getByRole("checkbox").last().check();
-    await tap("Show me my post");
-    await see("Help us sound like you");
-    is(!(await page.evaluate(() => JSON.stringify({ ...localStorage }) + document.cookie)).match(/a long password|bola@example|rota_session/), "The email, password or sign-in can be read by scripts");
-    await tap("Skip for now");
-    await see("When should your staff work?");
-    await tap("Skip for now");
+    await signUp(page, { ...bola, email: "bola.wrong@example.com" });
+    await see("Check your email");
+    await shot(page, "onboard-1-code");
+    is(!(await page.evaluate(() => JSON.stringify({ ...localStorage }) + document.cookie)).match(/a long password|bola|rota_session/), "The email, password or sign-in can be read by scripts");
+    await tap("Wrong address?");
+    await page.getByLabel("Email").fill(bola.email);
+    await tap("Send the code");
+    await see("bola@example.com");
+    const right = await stack.mail.code(bola.email);
+    await page.getByLabel("Your code").fill(right === "111111" ? "222222" : "111111");
+    await tap("Confirm my email");
+    await page.locator(".err, .note.bad").first().waitFor();
+    // Pasted the way an email shows it.
+    await page.getByLabel("Your code").fill(`${right.slice(0, 3)} ${right.slice(3)}`);
+    await tap("Confirm my email");
+    await see("Introduce your business");
+    await tap("Next");
+    await page.locator(".err").first().waitFor();
+    await page.getByRole("radio", { name: "Software and apps" }).check();
+    await page.getByRole("radio", { name: "Get people to sign up" }).check();
+    await shot(page, "onboard-2-business", true);
+    await tap("Next");
+    await see("What makes it yours?");
+    await page.getByLabel("What do you do, and who for?").fill("Tools that help small shops keep their books.");
+    await page.getByLabel("Website, if you have one").fill("bola.example.com");
+    await shot(page, "onboard-3-about", true);
+    await tap("Next");
+    await see("Meet your social media manager");
+    await page.getByRole("radio", { name: "Man, Kola" }).check();
+    is((await page.getByLabel("Their name").inputValue()) === "Kola", "The name doesn’t follow the face");
+    await page.waitForTimeout(700);
+    await shot(page, "onboard-4-staff", true);
+    await tap("See my first post");
     await page.waitForURL("**/app");
     for (const [i, title] of ["Your first post is ready", "All your posts", "People who want to buy", "Your staff", "Stuck? Ask"].entries()) {
       await page.getByRole("heading", { name: title }).waitFor();
@@ -234,7 +280,8 @@ const flows = [
       if (saved) await (await saved).finished();
     }
     await page.reload();
-    await see("Your next post is ready");
+    await see(/Good (morning|afternoon|evening), Bola/);
+    await see("Kola has 3 posts ready for you to check.");
     is((await page.locator("dialog.tour[open]").count()) === 0, "The walkthrough came back after it was finished");
     await tap("Approve");
     await see("Approved.");
@@ -275,7 +322,7 @@ const flows = [
   }),
   flow("Lead: read, reply, close, join the waiting list", { size: "phone" }, async ({ page, see, tap }) => {
     await sample(page);
-    is((await page.locator(".bar .logo svg:visible").count()) === 1, "The menu shows two logos");
+    is((await page.locator(".top-bar .logo svg:visible").count()) === 1, "The menu shows two logos");
     await tap("See the reply", "link");
     await see("corner sofa for a small flat");
     await tap("Send reply");
@@ -340,9 +387,9 @@ const flows = [
   }),
   flow("Sign in: wrong password, sign out, no way back in", { size: "phone" }, async ({ page, see, tap }) => {
     const who = await join(page, "Return Shop");
-    await tap("Your business", "link");
-    await see(`Signed in as ${who.email}`);
-    await tap("Sign out");
+    await tap("Your account");
+    await see(who.email);
+    await page.locator("#me").getByRole("button", { name: "Sign out" }).click();
     await page.waitForURL(`${URL}/`);
     await page.goto(`${URL}/app/posts`);
     await page.waitForURL("**/sign-in");
@@ -373,22 +420,123 @@ const flows = [
     await tap("Approve");
     await see("Approved.");
   }),
+  flow("Forgot password: the email brings a link that works once", { size: "phone" }, async ({ page, see, tap, errors }) => {
+    const who = await join(page, "Forgetful Shop");
+    await page.context().clearCookies();
+    await page.goto(`${URL}/forgot`);
+    await page.getByLabel("Email").fill(who.email);
+    await tap("Send me a link");
+    await see("a link to choose a new password is on its way");
+    const link = (await stack.mail.next(who.email, /password/i)).text.match(/http\S+/)[0];
+    await page.goto(link);
+    await page.getByLabel("New password").fill("a brand new password");
+    await tap("Save password");
+    await see("Your password is set");
+    await page.goto("about:blank");
+    await page.goto(link);
+    await page.getByLabel("New password").fill("another new password");
+    await tap("Save password");
+    await page.locator(".note.bad").waitFor();
+    errors.length = 0;
+    await enter(page, { ...who, password: "a brand new password" });
+    await page.waitForURL("**/app");
+  }),
+  flow("Not confirmed yet: looks around, but can’t approve until the code is in", {}, async ({ page, see, tap }) => {
+    const email = "later@example.com";
+    await page.goto(`${URL}/start`);
+    await signUp(page, { person: "Lola Later", name: "Later Shop", email, password: "a long password" });
+    await tap("Do this later");
+    // Leaving halfway and coming back carries on with the code.
+    await page.goto(`${URL}/start`);
+    await see("Check your email");
+    await page.goto(`${URL}/app`);
+    await page.locator("dialog.tour").getByRole("button", { name: "Skip" }).click();
+    await tap("Approve");
+    await see("Confirm your email first.");
+    await page.locator(".note").getByRole("link", { name: "Enter the code" }).click();
+    await page.getByLabel("Your code").fill(await stack.mail.code(email));
+    await tap("Confirm my email");
+    await page.waitForURL("**/app");
+    await tap("Approve");
+    await see("Approved.");
+  }),
+  flow("Account: name, picture, password, email, other devices", { size: "phone" }, async ({ page, see, tap }) => {
+    const who = await join(page, "Picture Shop");
+    await page.goto(`${URL}/app/account`);
+    await page.getByLabel("Your name").fill("Ngozi Eze");
+    await tap("Save name");
+    await see("Name saved.");
+    await page.getByLabel("Choose a picture").setInputFiles(path.join(web, "public/photos/shop.jpg"));
+    await see("Picture saved.");
+    await page.locator(".top-bar .face.mine img").waitFor();
+    is(await page.locator(".picture .face img").evaluate((i) => i.decode().then(() => i.naturalWidth === 256)), "The picture isn’t a small square");
+    await page.getByLabel("Choose a picture").setInputFiles({ name: "not.jpg", mimeType: "image/jpeg", buffer: Buffer.from("hello") });
+    await see("We couldn’t open that file");
+    await shot(page, "account-with-picture-phone", true);
+    await tap("Change password");
+    await page.getByLabel("Password now", { exact: true }).fill("not my password");
+    await page.getByLabel("New password", { exact: true }).fill("a different password");
+    await tap("Change password");
+    await page.locator(".err, .note.bad").first().waitFor();
+    await page.getByLabel("Password now", { exact: true }).fill(who.password);
+    await tap("Change password");
+    await see("Password changed. Other devices were signed out.");
+    await tap("Change email");
+    await page.getByLabel("New email").fill("ngozi@example.com");
+    await page.getByLabel("Your password", { exact: true }).fill("a different password");
+    await tap("Send me a code");
+    await page.waitForURL("**/confirm");
+    await page.getByLabel("Your code").fill(await stack.mail.code("ngozi@example.com"));
+    await tap("Confirm my email");
+    await page.waitForURL("**/app");
+    await stack.mail.next(who.email, /email/i);
+    await page.goto(`${URL}/app/account`);
+    await page.locator("#main").getByText("ngozi@example.com").waitFor();
+    await tap("Sign out everywhere else");
+    await tap("Sign them out");
+    await see("You weren’t signed in anywhere else.");
+  }),
+  flow("Wide screens are used to the edge, and search, news and menus work", { size: "wide" }, async ({ page, see, tap }) => {
+    await sample(page);
+    const empty = () => page.evaluate(() => Math.round(innerWidth - Math.max(...[...document.querySelectorAll(".page .card, .page .rows")].map((e) => e.getBoundingClientRect().right))));
+    for (const url of ["/app", "/app/posts", "/app/leads", "/app/staff", "/app/ask", "/app/business", "/app/account"]) {
+      await page.goto(URL + url, { waitUntil: "networkidle" });
+      is((await empty()) <= 50, `${url} leaves ${await empty()}px empty on the right`);
+      await shot(page, `wide-${url.split("/").at(-1)}`, true);
+    }
+    await page.keyboard.press("/");
+    await page.keyboard.type("sofa");
+    await page.getByRole("option").first().waitFor();
+    await shot(page, "wide-search");
+    await page.keyboard.press("Enter");
+    await page.waitForURL(/\/app\/(posts|leads)\/./);
+    await page.locator(".bell").click();
+    await page.getByRole("heading", { name: "What needs you" }).waitFor();
+    await tap("Your account");
+    await shot(page, "wide-user-menu");
+    await page.keyboard.press("Escape");
+    is((await page.locator(".drop:popover-open").count()) === 0, "Escape doesn’t close the menu");
+  }),
+  flow("Staff: choose a face and a name", {}, async ({ page, see, tap }) => {
+    await sample(page);
+    await page.goto(`${URL}/app/staff`);
+    await page.getByRole("radio", { name: "Woman, Zara" }).check();
+    await page.getByLabel("Their name").fill("");
+    await tap("Save");
+    await page.locator(".err").waitFor();
+    await page.getByLabel("Their name").fill("Zee");
+    await tap("Save");
+    await page.locator(".on-duty", { hasText: "Zee" }).waitFor();
+  }),
   flow("Admin: find a business, give posts, stop it, answer a forgotten password", { size: "phone" }, async ({ page, see, tap }) => {
     const owner = await open();
     const who = await join(owner.page, "Needs Help");
-    await owner.page.goto(`${URL}/app/business`);
-    await owner.page.getByRole("button", { name: "Sign out" }).click();
-    await owner.page.waitForURL(`${URL}/`);
-    await owner.page.goto(`${URL}/forgot`);
-    await owner.page.getByLabel("Email").fill(who.email);
-    await owner.page.getByRole("button", { name: "Ask for a link" }).click();
-    await owner.page.getByText("We’ve got your request").waitFor();
-
-    await enter(page, BOSS);
-    await page.waitForURL("**/admin");
-    await page.getByRole("link", { name: /asked for a new password/ }).click();
-    await page.waitForURL("**/admin/businesses?filter=password");
-    await page.getByLabel("Search businesses").fill("needs hel");
+    await owner.page.context().clearCookies();
+    await enterBoss(page);
+    await page.getByRole("link", { name: /waiting to hear about the sales manager/ }).click();
+    await page.waitForURL("**/admin/businesses?filter=waiting");
+    await page.goto(`${URL}/admin/businesses`);
+    await page.locator(".tools").getByLabel("Search businesses").fill("needs hel");
     await see("1 business");
     await page.locator("a.row", { hasText: "Needs Help" }).click();
     await page.getByLabel("How many they get").fill("9");
@@ -513,8 +661,7 @@ await first.page.goto(`${URL}/app/staff`);
 await first.page.getByRole("button", { name: "Join the waiting list" }).click();
 await first.page.getByText("You’re on the waiting list").first().waitFor();
 await first.page.context().clearCookies();
-await enter(first.page, BOSS);
-await first.page.waitForURL("**/admin");
+await enterBoss(first.page);
 await first.page.goto(`${URL}/admin/businesses`);
 const shopId = (await first.page.locator("a.row").first().getAttribute("href")).split("/").at(-1);
 await first.context.close();

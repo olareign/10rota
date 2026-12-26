@@ -19,6 +19,10 @@ const Tag = ({ b }: { b: BusinessRow }) => {
       ? ["Stopped", "bad"]
       : b.forgotPassword
         ? ["Forgot password", "say"]
+        : !b.confirmed
+          ? ["Email not confirmed", "warn"]
+        : !b.introduced
+          ? ["Stopped halfway", "warn"]
         : b.waitingSince && !b.contacted
           ? ["Waiting list", "say"]
           : b.approved >= b.freePosts
@@ -42,7 +46,9 @@ export default async function Businesses({ searchParams }: PageProps<"/admin/bus
                 <span>
                   <b>{b.name}</b>
                   <small>
-                    {KIND_NAME[b.kind]}, {showPosts(b.approved)} approved, {b.email}
+                    {b.person && `${b.person}, `}
+                    {b.email}, {b.introduced && `${KIND_NAME[b.kind].toLowerCase()}, `}
+                    {showPosts(b.approved)} approved
                   </small>
                 </span>
                 <Tag b={b} />

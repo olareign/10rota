@@ -24,7 +24,12 @@
 | Pricing, questions, steps, comparison words | `components/landing/sections.tsx` |
 | Number of free posts, open or close sign-ups | Admin, Settings. No code |
 | What an admin can see and do | `apps/api/src/admin.ts`, `app/admin`, `components/admin` |
-| Signing in, samples, password links | `apps/api/src/auth.ts` |
+| Signing in, codes, samples, password links | `apps/api/src/auth.ts` |
+| The words and look of an email | `apps/api/src/letters.ts` |
+| Menu, top bar, search, bell, account menu | `components/app/frame.tsx`, filled in by `shell.tsx` (owner) and `components/admin/shell.tsx` |
+| Kinds of business and goals | `KINDS` and `GOALS` in `packages/shared/src/schema.ts` |
+| Staff faces | `LOOKS` in the same file, pictures in `apps/web/public/staff` |
+| What an admin is told about | `lib/attention.ts` |
 | A form | `lib/use-form.ts` with a schema from the shared package |
 | Walkthrough steps | `STEPS` in `components/app/tour.tsx` |
 | Where records are kept | `apps/api/src/store.ts` and `apps/api/migrations` |
@@ -46,7 +51,11 @@ The server also refuses any caller without `WEB_KEY`, which only the web app has
 
 **Sample shops.** Each visitor gets their own copy, flagged `demo`, with no email or password, gone after a day.
 
-**Forgotten passwords.** There is no email sending yet. The request shows in the admin, who makes a one-use link and sends it.
+**Emails.** Adding `RESEND_API_KEY` and `RESEND_FROM` switches them on. New owners confirm with a 6-digit code: 15 minutes, 5
+tries, one new code every 45 seconds and 5 an hour. Until then they can look around but not approve, reply or connect. Admins
+type a code each time they sign in. Every email is noted in `emails`, without its code or link, and the admin sees any that
+failed. With emails off nobody is asked for a code, and an admin makes password links by hand.
+On your own computer nothing is sent: `pnpm dev` keeps the emails at http://localhost:3222.
 
 ## Changing the database
 Add the next numbered file in `apps/api/migrations`. Never edit one that has run on staging or production. A new table with

@@ -1,4 +1,4 @@
-import { KIND_NAME, showDateTime, type BusinessDetail } from "@10rota/shared";
+import { EMAIL_NAME, KIND_NAME, showDateTime, type BusinessDetail } from "@10rota/shared";
 import type { Metadata } from "next";
 import { BusinessActions } from "@/components/admin/business";
 import { Head } from "@/components/app/page-of";
@@ -30,7 +30,10 @@ const Log = ({ title, empty, items }: { title: string; empty: string; items: { a
 export default async function Business({ params }: PageProps<"/admin/businesses/[id]">) {
   const b = await load<BusinessDetail>(`/admin/businesses/${encodeURIComponent((await params).id)}`, "/app");
   const facts = [
+    ["Name", b.person || "Not given"],
     ["Email", b.email],
+    ["Email confirmed", b.confirmed ? "Yes" : "Not yet"],
+    ["Introduced the business", b.introduced ? "Yes" : "Not yet"],
     ["Joined", showDateTime(b.joined)],
     ["Last here", showDateTime(b.seen)],
     ["Free posts", `${b.approved} of ${b.freePosts} used`],
@@ -40,7 +43,7 @@ export default async function Business({ params }: PageProps<"/admin/businesses/
   ] as const;
   return (
     <div className="page">
-      <Head title={b.name} text={KIND_NAME[b.kind]} back={{ href: "/admin/businesses", label: "Businesses" }} />
+      <Head title={b.name} {...(b.introduced && { text: KIND_NAME[b.kind] })} back={{ href: "/admin/businesses", label: "Businesses" }} />
       <div className="cols reorder">
         <div className="stack">
           <section className="card">
@@ -54,6 +57,7 @@ export default async function Business({ params }: PageProps<"/admin/businesses/
             </dl>
           </section>
           <Log title="What they’ve done" empty="Nothing yet." items={b.activity} />
+          <Log title="Emails we sent them" empty="None yet." items={b.emails.map((e) => ({ at: e.at, text: `${EMAIL_NAME[e.kind]}. ${{ sent: "Sent", failed: "Didn’t go out", sending: "On its way" }[e.status]}.` }))} />
           <Log title="What admins have done" empty="Nothing yet." items={b.history} />
         </div>
         <div className="stack soft">

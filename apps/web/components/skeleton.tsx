@@ -47,15 +47,15 @@ const Panel = () => (
 const BODY: Record<SkeletonKind, React.ReactNode> = {
   home: (
     <>
-      <div className="figures">
-        {times(3).map((i) => (
+      <div className="figures four">
+        {times(4).map((i) => (
           <div key={i} className="card sk-lines">
             <Bar k="mid" />
             <Bar k="big" />
           </div>
         ))}
       </div>
-      <div className="cols">
+      <div className="cols home">
         <Photo />
         <Panel />
       </div>
@@ -95,7 +95,7 @@ const PageSkeleton = ({ kind }: { kind: SkeletonKind }) => (
   </div>
 );
 
-const KIND: Record<string, SkeletonKind> = { posts: "list", leads: "list", businesses: "list", history: "list", staff: "form", business: "form", settings: "form", ask: "chat" };
+const KIND: Record<string, SkeletonKind> = { posts: "list", leads: "list", businesses: "list", history: "list", staff: "form", business: "form", settings: "form", account: "form", ask: "chat" };
 /** The placeholder for whichever page is on its way. */
 export function Loading() {
   const [, , part, id] = usePathname().split("/");
