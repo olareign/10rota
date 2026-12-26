@@ -1,0 +1,29 @@
+{
+  "name": "@tenrota/web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 3210",
+    "build": "next build",
+    "start": "next start -p 3210",
+    "lint": "eslint",
+    "typecheck": "next typegen && tsc -p .",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "@tenrota/shared": "workspace:*",
+    "lucide-react": "^1.96.0",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.5.3",
+    "typescript": "^5.9.0"
+  }
+}

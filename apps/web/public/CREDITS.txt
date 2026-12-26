@@ -1,0 +1,9 @@
+Photos: Pexels (https://www.pexels.com/license/). File names map to Pexels photo ids:
+furniture-1 1350789, furniture-2 32631105, furniture-3 4857772, furniture-4 27459769, fashion-1 6347888, fashion-2 7679720,
+fashion-3 996329, food-1 1640777, food-2 2474661, food-3 958545, beauty-1 3993449, beauty-2 3373739, beauty-3 3065209,
+services-1 3184465, services-2 3760067, services-3 1181406, owner 34610771, shop 6114608.
+
+Icons in icons/: Fluent UI System Icons, MIT License, Copyright (c) 2020 Microsoft Corporation.
+https://github.com/microsoft/fluentui-system-icons/blob/main/LICENSE
+
+Instagram, Facebook and TikTok logos belong to their owners and only show where posts can go.

@@ -1,0 +1,132 @@
+import { describe, expect, it } from "vitest";
+import {
+  KINDS,
+  act,
+  answer,
+  canMovePost,
+  demoWorkspace,
+  freePostsLeft,
+  newWorkspace,
+  nextIdea,
+  nextToReview,
+  setupLeft,
+  showDateTime,
+  showTimeLeft,
+  showWhen,
+  signUpSchema,
+  workspaceSchema,
+  POST_STATUSES,
+  type Action,
+  type Workspace,
+} from "../src";
+
+const now = new Date("2026-12-26T10:00:00Z");
+const fresh = () => newWorkspace({ name: "Ada Homes", kind: "furniture" }, now);
+const run = (ws: Workspace, ...actions: Action[]) =>
+  actions.reduce((w, a) => {
+    const r = act(w, a, now);
+    if (!r.ok) throw new Error(r.error);
+    return r.ws;
+  }, ws);
+const post = (ws: Workspace, id = "p1") => ws.posts.find((p) => p.id === id)!;
+
+describe("approving a post", () => {
+  it("covers the exact version the owner saw", () => {
+    const ws = run(fresh(), { type: "post.edit", id: "p1", caption: "New words" });
+    expect(act(ws, { type: "post.approve", id: "p1", version: 1 }, now)).toEqual({
+      ok: false,
+      error: "This post has changed. Read it again before you approve it.",
+    });
+    expect(post(run(ws, { type: "post.approve", id: "p1", version: 2 })).status).toBe("approved");
+  });
+  it("does nothing on a second tap", () => {
+    const once = run(fresh(), { type: "post.approve", id: "p1", version: 1 });
+    expect(run(once, { type: "post.approve", id: "p1", version: 1 })).toBe(once);
+  });
+  it("needs approval again after an edit", () => {
+    const ws = run(fresh(), { type: "post.approve", id: "p1", version: 1 }, { type: "post.edit", id: "p1", caption: "Other words" });
+    expect(post(ws)).toMatchObject({ status: "review", approvedVersion: null, version: 2 });
+  });
+  it("keeps the approval when nothing changed", () => {
+    const ws = run(fresh(), { type: "post.approve", id: "p1", version: 1 });
+    expect(run(ws, { type: "post.edit", id: "p1", caption: post(ws).caption })).toBe(ws);
+  });
+  it("can be taken back until it goes out", () => {
+    const ws = run(fresh(), { type: "post.approve", id: "p1", version: 1 }, { type: "post.recall", id: "p1" });
+    expect(post(ws).status).toBe("review");
+    const out = run(ws, { type: "post.approve", id: "p1", version: 1 }, { type: "post.posted", id: "p1" });
+    expect(act(out, { type: "post.recall", id: "p1" }, now).ok).toBe(false);
+  });
+  it("stops at the free posts", () => {
+    let ws = fresh();
+    ws = { ...ws, posts: [...ws.posts, { ...post(ws), id: "p4" }] };
+    ws = run(ws, ...["p1", "p2", "p3"].map((id) => ({ type: "post.approve", id, version: 1 }) as const));
+    expect(freePostsLeft(ws)).toBe(0);
+    expect(act(ws, { type: "post.approve", id: "p4", version: 1 }, now).ok).toBe(false);
+  });
+});
+
+describe("changing a post", () => {
+  it("refuses empty and over-long words", () => {
+    for (const caption of ["", "   ", "x".repeat(2201)])
+      expect(act(fresh(), { type: "post.edit", id: "p1", caption }, now).ok).toBe(false);
+  });
+  it("refuses a post that isn't there", () => {
+    expect(act(fresh(), { type: "post.skip", id: "nope" }, now).ok).toBe(false);
+  });
+  it("never moves a finished post", () => {
+    for (const to of POST_STATUSES) for (const from of ["published", "skipped"] as const) expect(canMovePost(from, to)).toBe(false);
+    expect(act(demoWorkspace(now), { type: "post.edit", id: "d5", caption: "Late change" }, now).ok).toBe(false);
+  });
+  it("gives a different idea each time, for every kind of business", () => {
+    for (const kind of KINDS) {
+      const ws = newWorkspace({ name: "Shop", kind }, now);
+      const next = run(ws, { type: "post.another", id: "p1" });
+      expect(post(next).topic).not.toBe(post(ws).topic);
+      expect(post(next).version).toBe(2);
+      expect(nextIdea(ws.business).caption).toContain("Shop");
+    }
+  });
+});
+
+describe("leads, staff and setup", () => {
+  it("moves a lead only where it can go", () => {
+    const ws = demoWorkspace(now);
+    expect(act(ws, { type: "lead.move", id: "l4", to: "lost" }, now).ok).toBe(false);
+    expect(run(ws, { type: "lead.move", id: "l1", to: "contacted" }).leads[0]!.status).toBe("contacted");
+  });
+  it("refuses hours that end before they start, and no days", () => {
+    expect(act(fresh(), { type: "staff.hours", hours: { days: [1], start: "17:00", end: "09:00" } }, now).ok).toBe(false);
+    expect(act(fresh(), { type: "staff.hours", hours: { days: [], start: "09:00", end: "17:00" } }, now).ok).toBe(false);
+  });
+  it("works out what setup is left from the records", () => {
+    expect(setupLeft(fresh()).filter((s) => s.done)).toHaveLength(0);
+    expect(setupLeft(demoWorkspace(now)).every((s) => s.done)).toBe(true);
+  });
+  it("answers from the business's own records", () => {
+    expect(answer(fresh(), "Will you post without me?", now)).toContain("until you approve");
+    expect(answer(demoWorkspace(now), "Do I have any leads?", now)).toContain("2 new leads");
+    expect(answer(fresh(), "What is the capital of France?", now)).toContain("can’t answer that yet");
+    expect(act(fresh(), { type: "ask", text: "  " }, now).ok).toBe(false);
+  });
+});
+
+describe("records and dates", () => {
+  it("builds workspaces that match the schema", () => {
+    for (const kind of KINDS) expect(workspaceSchema.safeParse(newWorkspace({ name: "Shop", kind }, now)).success).toBe(true);
+    const demo = demoWorkspace(now);
+    expect(workspaceSchema.safeParse(demo).success).toBe(true);
+    expect(nextToReview(demo)!.id).toBe("d1");
+  });
+  it("shows dates in the business's time zone", () => {
+    expect(showDateTime("2026-10-27T08:12:00Z")).toBe("27 Oct 2026, 9:12 AM WAT");
+    expect(showWhen("2026-12-26T23:30:00Z", now)).toBe("Tomorrow, 12:30 AM");
+    expect(showTimeLeft("2026-12-26T09:00:00Z", now)).toBe("Time to reply has ended");
+  });
+  it("checks a sign-up", () => {
+    const good = { name: "Ada Homes", kind: "food", email: " ada@example.com ", password: "long enough pw", agree: true };
+    expect(signUpSchema.parse(good).email).toBe("ada@example.com");
+    for (const bad of [{ name: "A" }, { kind: "cars" }, { email: "ada@" }, { password: "short" }, { agree: false }])
+      expect(signUpSchema.safeParse({ ...good, ...bad }).success).toBe(false);
+  });
+});

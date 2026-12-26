@@ -1,0 +1,245 @@
+import type { Kind, Lead, Post, Workspace } from "./schema";
+
+/* Starter ideas for each kind of business. The AI takes over this job later through `nextIdea`; until then the words
+   here never claim a price, a discount or a promise the owner hasn't made. */
+
+type Idea = Pick<Post, "topic" | "caption" | "image" | "imageAlt" | "why">;
+type Business = Workspace["business"];
+
+const IDEAS: Record<Kind, readonly ((name: string) => Idea)[]> = {
+  furniture: [
+    (n) => ({
+      topic: "A seat with character",
+      caption: `One bold chair can change a whole room.\n\nWhich would you take home, the orange or the green? Tell us below.\n\n${n}\n#HomeStyle #Interiors #Furniture`,
+      image: "/photos/furniture-1.jpg",
+      imageAlt: "Two patterned armchairs, one orange and one green, beside a small table",
+      why: "A simple question is an easy way to start a conversation.",
+    }),
+    (n) => ({
+      topic: "Warm colours at home",
+      caption: `Warm walls, soft seats and room to breathe.\n\nWhat colour is your living room? Send us a photo and we’ll help you plan it.\n\n${n}\n#LivingRoom #WarmHome #InteriorDesign`,
+      image: "/photos/furniture-2.jpg",
+      imageAlt: "A living room with a terracotta wall and a cream sofa",
+      why: "People who send a photo are often ready to buy.",
+    }),
+    (n) => ({
+      topic: "Choosing the right sofa",
+      caption: `Buying a sofa? Measure three things first:\n\n1. The wall it will sit on\n2. The doorway\n3. The space to walk around it\n\nSave this for later.\n\n${n}\n#SofaGuide #HomeTips`,
+      image: "/photos/furniture-3.jpg",
+      imageAlt: "A blue sofa with cushions under two framed pictures",
+      why: "Helpful tips get saved, so people come back to you.",
+    }),
+    (n) => ({
+      topic: "The reading corner",
+      caption: `A soft seat, a good lamp, ten quiet minutes.\n\nWhere is your favourite spot at home?\n\n${n}\n#CosyHome #ReadingCorner`,
+      image: "/photos/furniture-4.jpg",
+      imageAlt: "A pale sofa beside a standing lamp and a small wooden table",
+      why: "It shows how a room feels, not only how it looks.",
+    }),
+  ],
+  fashion: [
+    (n) => ({
+      topic: "Easy everyday colours",
+      caption: `Green, grey, or something warmer?\n\nTell us the colour you reach for most.\n\n${n}\n#EverydayStyle #Wardrobe`,
+      image: "/photos/fashion-1.jpg",
+      imageAlt: "Shirts in green, grey and rust on a rail",
+      why: "A quick choice is easy to answer.",
+    }),
+    (n) => ({
+      topic: "Find your next favourite",
+      caption: `The best part of the day: finding the one that fits.\n\nLooking for something special? Send us a message and we’ll help you choose.\n\n${n}\n#StyleHelp #ShopSmall`,
+      image: "/photos/fashion-2.jpg",
+      imageAlt: "A woman looking through a rail of clothes in a shop",
+      why: "It invites people to message you.",
+    }),
+    (n) => ({
+      topic: "Make clothes last",
+      caption: `Three ways to keep clothes looking new:\n\n1. Wash them cool\n2. Use a good hanger\n3. Air them between wears\n\nSave this one.\n\n${n}\n#ClothesCare #StyleTips`,
+      image: "/photos/fashion-3.jpg",
+      imageAlt: "Clothes on wooden hangers",
+      why: "Helpful tips get saved, so people come back to you.",
+    }),
+  ],
+  food: [
+    (n) => ({
+      topic: "Fresh on the table",
+      caption: `Colour on the plate, good company at the table.\n\nWho are you sharing this with? Tag them.\n\n${n}\n#FreshFood #EatTogether`,
+      image: "/photos/food-1.jpg",
+      imageAlt: "A bowl of vegetables and grains with fresh ingredients around it",
+      why: "Tagging a friend brings new people to your page.",
+    }),
+    (n) => ({
+      topic: "Something warm",
+      caption: `Some days call for something warm.\n\nMild, medium or hot? Tell us how you like it.\n\n${n}\n#ComfortFood #SpiceLevel`,
+      image: "/photos/food-2.jpg",
+      imageAlt: "A copper bowl of curry with flatbread",
+      why: "Everyone has an answer to this question.",
+    }),
+    (n) => ({
+      topic: "A table for everyone",
+      caption: `Planning a get-together?\n\nTell us how many people and we’ll help you plan the food.\n\n${n}\n#PartyFood #Catering`,
+      image: "/photos/food-3.jpg",
+      imageAlt: "Several dishes shared on one table",
+      why: "It finds people with an event coming up.",
+    }),
+  ],
+  beauty: [
+    (n) => ({
+      topic: "Time for you",
+      caption: `When did you last take an hour just for yourself?\n\nMessage us to plan your next visit.\n\n${n}\n#SelfCare #HairCare`,
+      image: "/photos/beauty-1.jpg",
+      imageAlt: "A woman relaxing while her hair is washed",
+      why: "It gives people a reason to book.",
+    }),
+    (n) => ({
+      topic: "Your everyday kit",
+      caption: `If you could keep only one thing in your bag, what would it be?\n\nTell us below.\n\n${n}\n#BeautyBag #Makeup`,
+      image: "/photos/beauty-2.jpg",
+      imageAlt: "Make-up brushes and products beside a small bag",
+      why: "A quick choice is easy to answer.",
+    }),
+    (n) => ({
+      topic: "Curls or straight?",
+      caption: `Curls or straight? Pick a side.\n\n${n}\n#HairStyle #Curls`,
+      image: "/photos/beauty-3.jpg",
+      imageAlt: "Long curled hair being styled",
+      why: "Two choices get more replies than an open question.",
+    }),
+  ],
+  services: [
+    (n) => ({
+      topic: "Meet the people behind the work",
+      caption: `Good work starts with a good conversation.\n\nWhat would you like help with this month? Send us a message.\n\n${n}\n#SmallBusiness #HereToHelp`,
+      image: "/photos/services-1.jpg",
+      imageAlt: "Two people shaking hands across a table",
+      why: "It invites people to say what they need.",
+    }),
+    (n) => ({
+      topic: "Before you choose",
+      caption: `Three things to ask before you choose anyone for a job:\n\n1. What is included?\n2. How long will it take?\n3. Who do I call if I need help?\n\nSave this for later.\n\n${n}\n#GoodToKnow`,
+      image: "/photos/services-2.jpg",
+      imageAlt: "Someone handing over a document and a pen",
+      why: "Helpful tips build trust before people buy.",
+    }),
+    (n) => ({
+      topic: "Around the table",
+      caption: `Every project starts with listening.\n\nWhat’s the one thing you want to get done next?\n\n${n}\n#Teamwork #GetItDone`,
+      image: "/photos/services-3.jpg",
+      imageAlt: "A team meeting around a long table",
+      why: "The answers tell you what to offer.",
+    }),
+  ],
+};
+
+export function nextIdea(business: Business, after?: Pick<Post, "topic">): Idea {
+  const ideas = IDEAS[business.kind].map((make) => make(business.name));
+  const at = after ? ideas.findIndex((i) => i.topic === after.topic) : -1;
+  return ideas[(at + 1) % ideas.length]!;
+}
+
+const DAY = 86_400_000;
+/** 5:00 PM in Lagos (UTC+1), `days` from now, never already past. */
+export function goesOutAt(now: Date, days: number) {
+  const d = new Date(now.getTime() + days * DAY);
+  d.setUTCHours(16, 0, 0, 0);
+  return (d <= now ? new Date(d.getTime() + DAY) : d).toISOString();
+}
+
+const makePost = (id: string, idea: Idea, now: Date, days: number, more: Partial<Post> = {}): Post => ({
+  id,
+  ...idea,
+  platforms: ["instagram", "facebook", "tiktok"],
+  status: "review",
+  goesOut: goesOutAt(now, days),
+  version: 1,
+  approvedVersion: null,
+  problem: null,
+  history: [{ at: new Date(now.getTime() + Math.min(days, 0) * DAY).toISOString(), text: "Your social media manager made it" }],
+  ...more,
+});
+
+/** A new business opens to three finished posts: one for today and two to follow. */
+export function newWorkspace(business: Omit<Business, "sells">, now: Date): Workspace {
+  const b = { ...business, sells: "" };
+  const ideas = IDEAS[b.kind].slice(0, 3).map((make) => make(b.name));
+  return {
+    v: 1,
+    demo: false,
+    business: b,
+    social: { hours: { days: [1, 2, 3, 4, 5], start: "09:00", end: "17:00" }, hoursSet: false, paused: false },
+    accounts: { instagram: "off", facebook: "off", tiktok: "off" },
+    salesWaiting: false,
+    tourSeen: false,
+    posts: ideas.map((idea, i) => makePost(`p${i + 1}`, idea, now, i)),
+    leads: [],
+    chat: [],
+  };
+}
+
+const hours = (now: Date, h: number) => new Date(now.getTime() + h * 3_600_000).toISOString();
+
+/** The sample business. People and messages are made up. It shows every status, so every screen can be tried. */
+export function demoWorkspace(now: Date): Workspace {
+  const b: Business = { name: "Ada Homes", kind: "furniture", sells: "Sofas, chairs and tables, made to order in Lagos." };
+  const f = IDEAS.furniture.map((make) => make(b.name));
+  const past = (id: string, idea: Idea, days: number, more: Partial<Post>) => {
+    const p = makePost(id, idea, now, 0, more);
+    const out = new Date(now.getTime() - days * DAY);
+    out.setUTCHours(16, 0, 0, 0);
+    return { ...p, goesOut: out.toISOString(), approvedVersion: 1, history: [{ at: hours(now, -24 * days - 8), text: "Your social media manager made it" }, { at: hours(now, -24 * days - 6), text: "You approved it" }] };
+  };
+  const lead = (id: string, name: string, platform: Lead["platform"], product: string, said: string, ago: number, more: Partial<Lead>): Lead => ({
+    id,
+    name,
+    platform,
+    product,
+    why: "Asked about buying.",
+    reply: "Thank you for your message. Which size would suit your room?",
+    status: "new",
+    at: hours(now, -ago),
+    replyBy: hours(now, 24 - ago),
+    talk: [{ from: "them", text: said, at: hours(now, -ago) }],
+    ...more,
+  });
+  return {
+    v: 1,
+    demo: true,
+    business: b,
+    social: { hours: { days: [1, 2, 3, 4, 5, 6], start: "09:00", end: "17:00" }, hoursSet: true, paused: false },
+    accounts: { instagram: "on", facebook: "on", tiktok: "expired" },
+    salesWaiting: false,
+    tourSeen: false,
+    posts: [
+      makePost("d1", f[0]!, now, 0),
+      makePost("d2", f[1]!, now, 1),
+      past("d5", f[3]!, 1, { status: "published" }),
+      past("d6", { ...f[2]!, topic: "Three cushions, one look" }, 2, {
+        status: "failed",
+        platforms: ["tiktok"],
+        problem: "TikTok has signed you out. Connect it again, then try once more.",
+      }),
+      past("d8", { ...f[1]!, topic: "A calm Sunday room" }, 4, { status: "skipped" }),
+    ],
+    leads: [
+      lead("l1", "Ngozi", "instagram", "Orange armchair", "Hi, I love the orange chair. Do you deliver to Ibadan?", 1, {
+        why: "Asked about delivery, which people do when they are ready to buy.",
+        reply: "Hi Ngozi, thank you. Yes, we can talk about delivery to Ibadan. Would you like one chair or a pair?",
+      }),
+      lead("l2", "Tunde", "facebook", "Corner sofa", "Good afternoon. How much for a corner sofa for a small flat?", 3, {
+        why: "Asked for a price and described the room.",
+        reply: "Good afternoon Tunde. Could you share the length of the two walls? Then we can suggest a size and send you a price.",
+      }),
+      lead("l3", "Halima", "instagram", "Dining table", "Is this table available in a darker wood?", 26, {
+        status: "contacted",
+        why: "Asked for a different finish.",
+        talk: [
+          { from: "them", text: "Is this table available in a darker wood?", at: hours(now, -26) },
+          { from: "you", text: "Yes, we can make it in walnut. How many people should it seat?", at: hours(now, -25) },
+        ],
+      }),
+      lead("l4", "Chidi", "facebook", "Two armchairs", "I’ll take the two green ones.", 70, { status: "won", why: "Asked to buy." }),
+      lead("l5", "Sade", "instagram", "Reading lamp", "Do you sell only the lamp?", 90, { status: "lost", why: "Asked about one item." }),
+    ],
+    chat: [],
+  };
+}

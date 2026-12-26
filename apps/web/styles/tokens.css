@@ -1,0 +1,49 @@
+/* Every colour, size and shape. Change the look here and nowhere else. */
+:root {
+  color-scheme: light dark;
+  --p: #d63f23;
+  --p-deep: #b8331a;
+  --on: #fff;
+  --bg: light-dark(#fffaf8, #1a0e0c);
+  --card: light-dark(#fff, #271614);
+  --tint: light-dark(#fdece7, #3a201b);
+  --line: light-dark(#f3d9d1, #4a2b25);
+  --field: light-dark(#a5877f, #94736b);
+  --ink: light-dark(#23110d, #fff4f1);
+  --soft: light-dark(#6a504a, #d9beb7);
+  --say: light-dark(#bf3419, #ff9d86);
+  --good: light-dark(#0b6b3c, #69dea1);
+  --warn: light-dark(#875000, #ffc861);
+  --bad: light-dark(#a81d2d, #ff9ca4);
+  --arc: light-dark(#f9d5ca, #4d251c);
+  --arc2: light-dark(#ee9a84, #8a3522);
+  --glass: light-dark(rgb(255 255 255 / 0.66), rgb(39 22 20 / 0.72));
+  --edge: light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.14));
+  --shade: 0 24px 60px light-dark(rgb(150 50 25 / 0.17), rgb(0 0 0 / 0.42));
+  --r: 16px;
+  --r-s: 10px;
+  --r-l: 24px;
+  --ctl-h: 46px;
+  --gutter: 40px;
+}
+[data-theme="light"] { color-scheme: light; }
+[data-theme="dark"] { color-scheme: dark; }
+@media (max-width: 1099px) { :root { --gutter: 24px; } }
+@media (max-width: 699px) { :root { --gutter: 16px; } }
+
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 17px/1.55 var(--font), system-ui, sans-serif; overflow-x: clip; }
+h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+h1, h2, h3 { font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; text-wrap: balance; }
+h1 { font-size: 32px; }
+h2 { font-size: 21px; }
+h3 { font-size: 17px; letter-spacing: -0.01em; }
+a { color: inherit; }
+img { display: block; max-width: 100%; }
+button, input, textarea, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--say); outline-offset: 2px; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 699px) { h1 { font-size: 27px; } }
