@@ -9,6 +9,7 @@ import {
   useCallback,
   useContext,
   useId,
+  useMemo,
   useRef,
   useState,
   type ButtonHTMLAttributes,
@@ -32,7 +33,7 @@ export const Logo = () => (
   <span className="logo">
     <svg viewBox="0 0 28 28" aria-hidden="true">
       <rect width="28" height="28" rx="8" fill="var(--p)" />
-      <path d="M7 9h14M14 9v11" stroke="#fff" strokeWidth="3.400" strokeLinecap="round" />
+      <path d="M7 9h14M14 9v11" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" />
     </svg>
     Tenrota
   </span>
@@ -182,7 +183,7 @@ export function TalkProvider({ children }: { children: ReactNode }) {
     },
     [drop],
   );
-  const [value] = useState({ confirm, toast });
+  const value = useMemo(() => ({ confirm, toast }), [confirm, toast]);
 
   return (
     <Talk value={value}>

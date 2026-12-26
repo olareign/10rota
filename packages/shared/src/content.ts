@@ -231,6 +231,7 @@ export function demoWorkspace(now: Date): Workspace {
       }),
       lead("l3", "Halima", "instagram", "Dining table", "Is this table available in a darker wood?", 26, {
         status: "contacted",
+        reply: "",
         why: "Asked for a different finish.",
         talk: [
           { from: "them", text: "Is this table available in a darker wood?", at: hours(now, -26) },

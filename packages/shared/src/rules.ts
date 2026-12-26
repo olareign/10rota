@@ -1,6 +1,7 @@
 import {
   FREE_POSTS,
   captionSchema,
+  replySchema,
   hoursSchema,
   sellsSchema,
   type Hours,
@@ -26,6 +27,7 @@ export type Action =
   | { type: "post.retry"; id: string }
   | { type: "post.posted"; id: string }
   | { type: "lead.move"; id: string; to: LeadStatus }
+  | { type: "lead.reply"; id: string; text: string }
   | { type: "staff.pause"; paused: boolean }
   | { type: "staff.hours"; hours: Hours }
   | { type: "business.sells"; sells: string }
@@ -104,7 +106,7 @@ export function act(ws: Workspace, a: Action, now: Date): Result {
       // A second tap is not a second approval.
       if (post && post.approvedVersion === a.version) return { ok: true, ws, said: "Already approved." };
       if (post && post.version !== a.version) return no("This post has changed. Read it again before you approve it.");
-      if (post?.status === "review" && freePostsLeft(ws) === 0) return no("You’ve used your free posts. Choose a plan to carry on.");
+      if (post?.status === "review" && freePostsLeft(ws) === 0) return no("You’ve used your free posts. Plans open soon.");
       return changePost(a.id, (p) => move(p, "approved", { approvedVersion: p.version }), "You approved it", "Approved.");
     }
     case "post.recall":
@@ -142,6 +144,16 @@ export function act(ws: Workspace, a: Action, now: Date): Result {
       if (!canMoveLead(lead.status, a.to)) return no("This lead can’t move there.");
       const next: Lead = { ...lead, status: a.to };
       return { ok: true, said: "Lead updated.", ws: { ...ws, leads: ws.leads.map((l) => (l.id === a.id ? next : l)) } };
+    }
+    case "lead.reply": {
+      const text = replySchema.safeParse(a.text);
+      if (!text.success) return no(text.error.issues[0]?.message ?? "Check the reply.");
+      const lead = ws.leads.find((l) => l.id === a.id);
+      if (!lead) return no("That lead is no longer here.");
+      if (lead.replyBy <= at) return no("Time to reply has ended on this one.");
+      if (lead.status !== "new" && lead.status !== "contacted") return no("This lead is closed. Move it back first.");
+      const next: Lead = { ...lead, status: "contacted", reply: "", talk: [...lead.talk, { from: "you", text: text.data, at }] };
+      return { ok: true, said: "Reply sent.", ws: { ...ws, leads: ws.leads.map((l) => (l.id === a.id ? next : l)) } };
     }
     case "staff.pause":
       return {

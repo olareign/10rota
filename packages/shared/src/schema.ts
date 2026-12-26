@@ -53,6 +53,8 @@ export const captionSchema = z
   .min(1, "Write something before you save")
   .max(CAPTION_MAX, `Keep it under ${CAPTION_MAX.toLocaleString("en")} characters`);
 
+export const replySchema = z.string().trim().min(1, "Write a reply first").max(1000, "Keep it under 1,000 characters");
+
 export const postSchema = z.object({
   id: z.string(),
   topic: z.string(),

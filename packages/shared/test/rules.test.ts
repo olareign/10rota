@@ -95,6 +95,16 @@ describe("leads, staff and setup", () => {
     expect(act(ws, { type: "lead.move", id: "l4", to: "lost" }, now).ok).toBe(false);
     expect(run(ws, { type: "lead.move", id: "l1", to: "contacted" }).leads[0]!.status).toBe("contacted");
   });
+  it("sends a reply only while the platform still allows it", () => {
+    const ws = demoWorkspace(now);
+    const sent = run(ws, { type: "lead.reply", id: "l1", text: " Yes, we deliver. " }).leads[0]!;
+    expect(sent.status).toBe("contacted");
+    expect(sent.talk.at(-1)).toMatchObject({ from: "you", text: "Yes, we deliver." });
+    expect(act(ws, { type: "lead.reply", id: "l3", text: "Hello" }, now).ok).toBe(false);
+    expect(act(ws, { type: "lead.reply", id: "l1", text: "  " }, now).ok).toBe(false);
+    const closed = run(ws, { type: "lead.move", id: "l1", to: "lost" });
+    expect(act(closed, { type: "lead.reply", id: "l1", text: "Hello" }, now).ok).toBe(false);
+  });
   it("refuses hours that end before they start, and no days", () => {
     expect(act(fresh(), { type: "staff.hours", hours: { days: [1], start: "17:00", end: "09:00" } }, now).ok).toBe(false);
     expect(act(fresh(), { type: "staff.hours", hours: { days: [], start: "09:00", end: "17:00" } }, now).ok).toBe(false);

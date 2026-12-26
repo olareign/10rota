@@ -19,7 +19,7 @@
 @keyframes bob { 50% { translate: 0 -10px; } }
 @keyframes turn { to { rotate: 360deg; } }
 @keyframes tap { 40% { scale: 0.94; } }
-@keyframes ring { from { opacity: 0.55; scale: 0.7; } to { opacity: 0; scale: 1.7; } }
+@keyframes ring { from { opacity: 0.8; scale: 1; } to { opacity: 0; scale: 1.6; } }
 @keyframes sk-in { from { opacity: 0; } }
 @keyframes sk-sweep { 60%, 100% { transform: translateX(100%); } }
 
@@ -57,5 +57,5 @@
   .rv { opacity: 0; translate: 0 46px; scale: 0.97; transition: opacity calc(var(--scene) - 100ms) var(--scene-ease) var(--dl, 0s), translate var(--scene) var(--scene-ease) var(--dl, 0s), scale var(--scene) var(--scene-ease) var(--dl, 0s); }
   .rv[data-rv="l"] { translate: -70px 0; }
   .rv[data-rv="r"] { translate: 70px 0; }
-  .rv.in { opacity: 1; translate: none; scale: none; }
+  .rv.seen { opacity: 1; translate: none; scale: none; }
 }

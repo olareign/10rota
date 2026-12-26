@@ -7,8 +7,7 @@
     "build": "next build",
     "start": "next start -p 3210",
     "lint": "eslint",
-    "typecheck": "next typegen && tsc -p .",
-    "e2e": "playwright test"
+    "typecheck": "next typegen && tsc -p ."
   },
   "dependencies": {
     "@tenrota/shared": "workspace:*",
@@ -22,6 +21,7 @@
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "axe-core": "^4.14.1",
     "eslint": "^9",
     "eslint-config-next": "16.5.3",
     "typescript": "^5.9.0"
