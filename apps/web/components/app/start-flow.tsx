@@ -1,6 +1,6 @@
 "use client";
 
-import { KINDS, KIND_NAME, signUpSchema, type Kind } from "@tenrota/shared";
+import { KINDS, KIND_NAME, signUpSchema, type Kind } from "@10rota/shared";
 import { ArrowRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";

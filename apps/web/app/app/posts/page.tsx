@@ -1,6 +1,6 @@
 "use client";
 
-import { POST_STATUSES, showWhen, type Post } from "@tenrota/shared";
+import { POST_STATUSES, showWhen, type Post } from "@10rota/shared";
 import { ChevronRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";

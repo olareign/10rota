@@ -1,12 +1,12 @@
 "use client";
 
-import { act, demoWorkspace, newWorkspace, workspaceSchema, type Action, type Kind, type Result, type Workspace } from "@tenrota/shared";
+import { act, demoWorkspace, newWorkspace, workspaceSchema, type Action, type Kind, type Result, type Workspace } from "@10rota/shared";
 import { useSyncExternalStore } from "react";
 
 /* Where the screens read and change records. For the design review the records live in this browser. When the server is
    ready, only this file changes: `send` posts the same Action, and the server runs the same `act`. */
 
-const KEY = "tenrota.workspace";
+const KEY = "10rota.workspace";
 let current: Workspace | null | undefined;
 const watchers = new Set<() => void>();
 

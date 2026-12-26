@@ -277,7 +277,7 @@ const flows = [
     await page.goto(URL);
     await tap("Try the sample shop");
     await tap("Cancel");
-    is(await page.evaluate(() => localStorage.getItem("tenrota.workspace").includes("Real Shop")), "The real business was replaced");
+    is(await page.evaluate(() => localStorage.getItem("10rota.workspace").includes("Real Shop")), "The real business was replaced");
   }),
   flow("Wrong links are explained", {}, async ({ page, see }) => {
     await page.goto(`${URL}/app/posts/d1`);

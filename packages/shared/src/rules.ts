@@ -1,13 +1,14 @@
+import { z } from "zod";
 import {
-  FREE_POSTS,
+  CAPTION_MAX,
+  LEAD_STATUSES,
+  PLATFORMS,
   captionSchema,
   replySchema,
   hoursSchema,
   sellsSchema,
-  type Hours,
   type Lead,
   type LeadStatus,
-  type Platform,
   type Post,
   type PostStatus,
   type Workspace,
@@ -15,26 +16,30 @@ import {
 import { answer } from "./helper";
 import { nextIdea } from "./content";
 
-/* What may happen to a workspace. Screens call `act`; the server will call the same function inside its transaction,
-   so a rule is written, tested and changed once. */
+/* What may happen to a workspace. The server calls `act` inside its transaction, and the screens use the same
+   checks, so a rule is written, tested and changed once. */
 
-export type Action =
-  | { type: "post.edit"; id: string; caption: string }
-  | { type: "post.approve"; id: string; version: number }
-  | { type: "post.recall"; id: string }
-  | { type: "post.another"; id: string }
-  | { type: "post.skip"; id: string }
-  | { type: "post.retry"; id: string }
-  | { type: "post.posted"; id: string }
-  | { type: "lead.move"; id: string; to: LeadStatus }
-  | { type: "lead.reply"; id: string; text: string }
-  | { type: "staff.pause"; paused: boolean }
-  | { type: "staff.hours"; hours: Hours }
-  | { type: "business.sells"; sells: string }
-  | { type: "account.set"; platform: Platform; on: boolean }
-  | { type: "sales.wait" }
-  | { type: "tour.seen" }
-  | { type: "ask"; text: string };
+const id = z.string().min(1).max(40);
+/** Everything a person can ask for. The words inside are checked again, with a helpful message, by `act`. */
+export const actionSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("post.edit"), id, caption: z.string().max(CAPTION_MAX * 2) }),
+  z.object({ type: z.literal("post.approve"), id, version: z.number().int().positive() }),
+  z.object({ type: z.literal("post.recall"), id }),
+  z.object({ type: z.literal("post.another"), id }),
+  z.object({ type: z.literal("post.skip"), id }),
+  z.object({ type: z.literal("post.retry"), id }),
+  z.object({ type: z.literal("post.posted"), id }),
+  z.object({ type: z.literal("lead.move"), id, to: z.enum(LEAD_STATUSES) }),
+  z.object({ type: z.literal("lead.reply"), id, text: z.string().max(2000) }),
+  z.object({ type: z.literal("staff.pause"), paused: z.boolean() }),
+  z.object({ type: z.literal("staff.hours"), hours: hoursSchema }),
+  z.object({ type: z.literal("business.sells"), sells: z.string().max(1000) }),
+  z.object({ type: z.literal("account.set"), platform: z.enum(PLATFORMS), on: z.boolean() }),
+  z.object({ type: z.literal("sales.wait") }),
+  z.object({ type: z.literal("tour.seen") }),
+  z.object({ type: z.literal("ask"), text: z.string().max(1000) }),
+]);
+export type Action = z.infer<typeof actionSchema>;
 
 export type Result = { ok: true; ws: Workspace; said: string } | { ok: false; error: string };
 
@@ -60,7 +65,7 @@ const LEAD_MOVES: Record<LeadStatus, readonly LeadStatus[]> = {
 export const canMoveLead = (from: LeadStatus, to: LeadStatus) => LEAD_MOVES[from].includes(to);
 
 export const freePostsLeft = (ws: Workspace) =>
-  Math.max(0, FREE_POSTS - ws.posts.filter((p) => ["approved", "sent", "published", "failed"].includes(p.status)).length);
+  Math.max(0, ws.freePosts - ws.posts.filter((p) => ["approved", "sent", "published", "failed"].includes(p.status)).length);
 
 export const nextToReview = (ws: Workspace): Post | undefined =>
   ws.posts.filter((p) => p.status === "review").sort((a, b) => a.goesOut.localeCompare(b.goesOut))[0];
@@ -85,6 +90,7 @@ export function act(ws: Workspace, a: Action, now: Date): Result {
   const move = (p: Post, to: PostStatus, more: Partial<Post> = {}) =>
     canMovePost(p.status, to) ? { status: to, ...more } : "This post has already moved on.";
 
+  if (ws.stopped && a.type !== "tour.seen") return no("This account is stopped, so nothing can be changed. Please contact 10rota.");
   switch (a.type) {
     case "post.edit": {
       const words = captionSchema.safeParse(a.caption);
@@ -184,13 +190,13 @@ export function act(ws: Workspace, a: Action, now: Date): Result {
     case "ask": {
       const text = a.text.trim().slice(0, 500);
       if (!text) return no("Type a question first.");
-      const n = ws.chat.length;
+      const n = Number(ws.chat.at(-1)?.id.slice(1) ?? -1) + 1;
       return {
         ok: true,
         said: "",
         ws: {
           ...ws,
-          chat: [...ws.chat, { id: `c${n}`, from: "you", text }, { id: `c${n + 1}`, from: "tenrota", text: answer(ws, text, now) }],
+          chat: [...ws.chat, { id: `c${n}`, from: "you", text }, { id: `c${n + 1}`, from: "staff", text: answer(ws, text, now) }],
         },
       };
     }

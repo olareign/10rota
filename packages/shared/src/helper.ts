@@ -1,5 +1,5 @@
 import { showClock, showWhen } from "./format";
-import { FREE_POSTS, type Workspace } from "./schema";
+import type { Workspace } from "./schema";
 import { freePostsLeft, nextToReview } from "./rules";
 
 /* The chat helper's fixed answers. They come from the business's own records, so they are always true. The AI answers
@@ -30,7 +30,7 @@ const TOPICS: [RegExp, (ws: Workspace, now: Date) => string][] = [
   ],
   [
     /price|cost|pay|plan|free|card/i,
-    (ws) => `Your first ${FREE_POSTS} posts are free and you don’t need a card. You have ${freePostsLeft(ws)} left. Plans will be shown here before you pay for anything.`,
+    (ws) => `Your first ${ws.freePosts} posts are free and you don’t need a card. You have ${freePostsLeft(ws)} left. Plans will be shown here before you pay for anything.`,
   ],
   [
     /hour|time|day|when.*work/i,
@@ -39,7 +39,7 @@ const TOPICS: [RegExp, (ws: Workspace, now: Date) => string][] = [
   [/pause|stop/i, () => "Open Staff and choose Pause. Nothing new is made or sent until you start it again."],
   [/connect|instagram|facebook|tiktok|account/i, () => "Open Staff to connect Instagram, Facebook or TikTok. You sign in on their own page, so we never see your password."],
   [/sales|follow.?up|meeting/i, () => "The sales manager is coming next. It will follow up your leads and book meetings. You can join the waiting list under Staff."],
-  [/human|person|someone|help/i, () => "I can pass this to a person at Tenrota. In this preview nothing is sent, but in the live app they would reply to your email."],
+  [/human|person|someone|help/i, () => "I can’t pass messages to a person yet. That comes with the next update."],
 ];
 
 export const ASK_IDEAS = ["What’s ready for me?", "Will you post without me?", "Do I have any leads?", "How do I pause?"];

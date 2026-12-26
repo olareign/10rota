@@ -1,6 +1,6 @@
 "use client";
 
-import { ASK_IDEAS } from "@tenrota/shared";
+import { ASK_IDEAS } from "@10rota/shared";
 import { Send } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Head, PageOf } from "@/components/app/page-of";

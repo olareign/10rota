@@ -17,7 +17,7 @@ export default function Terms() {
       <p>Nothing goes out in your name until you approve it.</p>
       <p>Your business’s records are yours. Other businesses can’t see them.</p>
       <p>You can ask for a copy of your records, or ask us to delete them.</p>
-      <p>Tenrota staff are AI. They say so when someone asks.</p>
+      <p>10rota staff are AI. They say so when someone asks.</p>
       <Link className="link" href="/start">
         Back to sign up
       </Link>

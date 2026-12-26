@@ -1,4 +1,4 @@
-import { FREE_POSTS, PLANS, showPrice } from "@tenrota/shared";
+import { FREE_POSTS, PLANS, showPrice } from "@10rota/shared";
 import { ArrowRight, Check } from "lucide-react";
 import Link from "next/link";
 import { Art } from "@/components/ui";

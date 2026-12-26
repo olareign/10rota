@@ -1,6 +1,6 @@
 "use client";
 
-import type { Workspace } from "@tenrota/shared";
+import type { Workspace } from "@10rota/shared";
 import { Art, Button } from "@/components/ui";
 import { useDo } from "./use-do";
 

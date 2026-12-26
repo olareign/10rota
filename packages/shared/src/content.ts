@@ -1,4 +1,4 @@
-import type { Kind, Lead, Post, Workspace } from "./schema";
+import { FREE_POSTS, type Kind, type Lead, type Post, type Workspace } from "./schema";
 
 /* Starter ideas for each kind of business. The AI takes over this job later through `nextIdea`; until then the words
    here never claim a price, a discount or a promise the owner hasn't made. */
@@ -159,12 +159,15 @@ const makePost = (id: string, idea: Idea, now: Date, days: number, more: Partial
 });
 
 /** A new business opens to three finished posts: one for today and two to follow. */
-export function newWorkspace(business: Omit<Business, "sells">, now: Date): Workspace {
+export function newWorkspace(business: Omit<Business, "sells">, now: Date, freePosts = FREE_POSTS): Workspace {
   const b = { ...business, sells: "" };
   const ideas = IDEAS[b.kind].slice(0, 3).map((make) => make(b.name));
   return {
     v: 1,
     demo: false,
+    rev: 0,
+    stopped: false,
+    freePosts,
     business: b,
     social: { hours: { days: [1, 2, 3, 4, 5], start: "09:00", end: "17:00" }, hoursSet: false, paused: false },
     accounts: { instagram: "off", facebook: "off", tiktok: "off" },
@@ -204,6 +207,9 @@ export function demoWorkspace(now: Date): Workspace {
   return {
     v: 1,
     demo: true,
+    rev: 0,
+    stopped: false,
+    freePosts: FREE_POSTS,
     business: b,
     social: { hours: { days: [1, 2, 3, 4, 5, 6], start: "09:00", end: "17:00" }, hoursSet: true, paused: false },
     accounts: { instagram: "on", facebook: "on", tiktok: "expired" },

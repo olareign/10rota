@@ -1,6 +1,6 @@
 "use client";
 
-import type { Action } from "@tenrota/shared";
+import type { Action } from "@10rota/shared";
 import { useTalk } from "@/components/ui";
 import { send } from "@/lib/workspace";
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { CAPTION_MAX, captionSchema, type Post, type Workspace } from "@tenrota/shared";
+import { CAPTION_MAX, captionSchema, type Post, type Workspace } from "@10rota/shared";
 import { Check, Copy, Download, Pencil, RefreshCw, RotateCcw, SkipForward } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";

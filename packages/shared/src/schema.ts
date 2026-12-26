@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-/* The one place that says what Tenrota's records look like. The screens, the saved copy and the server all use these. */
+/* The one place that says what 10rota's records look like. The screens, the saved copy and the server all use these. */
 
 export const PLATFORMS = ["instagram", "facebook", "tiktok"] as const;
 export const PLATFORM_NAME: Record<Platform, string> = { instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok" };
@@ -21,18 +21,27 @@ export type PostStatus = (typeof POST_STATUSES)[number];
 export const LEAD_STATUSES = ["new", "contacted", "won", "lost", "not_a_lead"] as const;
 export type LeadStatus = (typeof LEAD_STATUSES)[number];
 
-/** Posts a new business gets before it is asked to choose a plan. Pricing is still open, so this lives in one place. */
+/** Free posts a new business starts with, until the admin chooses another number. */
 export const FREE_POSTS = 3;
 export const CAPTION_MAX = 2200;
 
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Choose a time");
 const when = z.iso.datetime();
 
+const email = z.string().trim().toLowerCase().max(254, "That email is too long").pipe(z.email("Enter an email like ada@example.com"));
+const password = z.string().min(10, "Use at least 10 characters").max(128, "Keep it under 128 characters");
+/** Goes up when the terms change, so we know which wording a person agreed to. */
+export const TERMS_VERSION = 1;
+
+export const signInSchema = z.object({ email, password: z.string().min(1, "Enter your password").max(128, "Keep it under 128 characters") });
+export const forgotSchema = z.object({ email });
+export const newPasswordSchema = z.object({ token: z.string().min(20).max(100), password });
+
 export const signUpSchema = z.object({
   name: z.string().trim().min(2, "Enter your business name").max(120, "Keep the name under 120 characters"),
   kind: z.enum(KINDS, "Choose what you do"),
-  email: z.string().trim().max(254, "That email is too long").pipe(z.email("Enter an email like ada@example.com")),
-  password: z.string().min(10, "Use at least 10 characters").max(128, "Keep it under 128 characters"),
+  email,
+  password,
   agree: z.literal(true, "Tick the box to agree to the terms"),
 });
 export type SignUp = z.infer<typeof signUpSchema>;
@@ -93,6 +102,11 @@ export const ACCOUNT_STATUSES = ["off", "on", "expired"] as const;
 export const workspaceSchema = z.object({
   v: z.literal(1),
   demo: z.boolean(),
+  /** Goes up with every change, so an older answer that arrives late is ignored. */
+  rev: z.number().int().min(0),
+  /** True when an admin has stopped this account. Everything can be read and nothing can be changed. */
+  stopped: z.boolean(),
+  freePosts: z.number().int().min(0),
   business: z.object({ name: z.string(), kind: z.enum(KINDS), sells: z.string() }),
   social: z.object({ hours: hoursSchema, hoursSet: z.boolean(), paused: z.boolean() }),
   accounts: z.record(z.enum(PLATFORMS), z.enum(ACCOUNT_STATUSES)),
@@ -100,6 +114,6 @@ export const workspaceSchema = z.object({
   tourSeen: z.boolean(),
   posts: z.array(postSchema),
   leads: z.array(leadSchema),
-  chat: z.array(z.object({ id: z.string(), from: z.enum(["you", "tenrota"]), text: z.string() })),
+  chat: z.array(z.object({ id: z.string(), from: z.enum(["you", "staff"]), text: z.string() })),
 });
 export type Workspace = z.infer<typeof workspaceSchema>;

@@ -1,7 +1,7 @@
 "use client";
 
-import type { LeadStatus, Platform, PostStatus } from "@tenrota/shared";
-import { PLATFORM_NAME } from "@tenrota/shared";
+import type { LeadStatus, Platform, PostStatus } from "@10rota/shared";
+import { PLATFORM_NAME } from "@10rota/shared";
 import { Eye, EyeOff, Moon, Sun } from "lucide-react";
 import Image from "next/image";
 import {
@@ -238,7 +238,7 @@ export function ThemeButton() {
         const next = root.dataset.theme === "dark" ? "light" : "dark";
         root.dataset.theme = next;
         try {
-          localStorage.setItem("tenrota.theme", next);
+          localStorage.setItem("10rota.theme", next);
         } catch {
           // Private windows can refuse storage; the choice then lasts for this page only.
         }

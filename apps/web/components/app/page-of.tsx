@@ -1,6 +1,6 @@
 "use client";
 
-import type { Workspace } from "@tenrota/shared";
+import type { Workspace } from "@10rota/shared";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";

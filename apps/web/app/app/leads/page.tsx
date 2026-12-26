@@ -1,6 +1,6 @@
 "use client";
 
-import { LEAD_STATUSES, showTimeLeft, showWhen, type Lead } from "@tenrota/shared";
+import { LEAD_STATUSES, showTimeLeft, showWhen, type Lead } from "@10rota/shared";
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { List } from "@/components/app/list";

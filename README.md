@@ -1,4 +1,4 @@
-# Tenrota
+# 10rota
 
 Hire AI staff for a small business. The first is a social media manager: it makes posts, the owner approves them, and
 people who want to buy land in one place with a reply ready. The sales manager comes next.

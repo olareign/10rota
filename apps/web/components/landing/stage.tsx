@@ -48,7 +48,7 @@ export function Stage() {
       <div
         className="scene"
         role="img"
-        aria-label="Tenrota at work: a post about two armchairs is written, approved by the owner and published, then a buyer replies"
+        aria-label="10rota at work: a post about two armchairs is written, approved by the owner and published, then a buyer replies"
       >
         <span className="tile t-spark">
           <Art name="bot-sparkle-24" size={38} />

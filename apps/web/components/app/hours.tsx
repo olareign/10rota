@@ -1,6 +1,6 @@
 "use client";
 
-import { hoursSchema, showClock, type Hours } from "@tenrota/shared";
+import { hoursSchema, showClock, type Hours } from "@10rota/shared";
 import { useId, useState } from "react";
 import { Button, Picks } from "@/components/ui";
 

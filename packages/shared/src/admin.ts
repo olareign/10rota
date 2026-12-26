@@ -1,0 +1,73 @@
+import { z } from "zod";
+import type { Kind } from "./schema";
+
+/* What the admin side can ask for and gets back. It shows how the product is used, never the words of a post, a lead or
+   a chat. */
+
+export const ADMIN_PAGE = 20;
+export const BUSINESS_FILTERS = {
+  all: "All businesses",
+  new: "Joined this week",
+  waiting: "On the waiting list",
+  used_up: "Free posts used up",
+  password: "Forgot password",
+  stopped: "Stopped",
+  removed: "Removed",
+} as const;
+export type BusinessFilter = keyof typeof BUSINESS_FILTERS;
+export const BUSINESS_SORTS = { newest: "Newest first", oldest: "Oldest first", name: "By name", seen: "Last here" } as const;
+
+const page = z.coerce.number().int().min(1).max(10_000).default(1);
+const search = z.string().trim().max(100).default("");
+export const businessQuery = z.object({
+  search,
+  page,
+  filter: z.enum(Object.keys(BUSINESS_FILTERS) as [BusinessFilter]).default("all"),
+  sort: z.enum(Object.keys(BUSINESS_SORTS) as [keyof typeof BUSINESS_SORTS]).default("newest"),
+});
+export const historyQuery = z.object({ search, page });
+
+export const settingsSchema = z.object({
+  freePosts: z.coerce.number("Enter a number").int("Use a whole number").min(0, "Use 0 or more").max(100, "Keep it to 100 or fewer"),
+  signUpsOpen: z.boolean(),
+});
+export type Settings = z.infer<typeof settingsSchema>;
+
+export const adminActionSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("free_posts"), value: settingsSchema.shape.freePosts }),
+  z.object({ type: z.literal("stop") }),
+  z.object({ type: z.literal("open") }),
+  z.object({ type: z.literal("contacted") }),
+  z.object({ type: z.literal("password_link") }),
+  z.object({ type: z.literal("remove") }),
+]);
+export type AdminAction = z.infer<typeof adminActionSchema>;
+
+export type Page<T> = { items: T[]; total: number; page: number; pageSize: number; totalPages: number };
+export type BusinessRow = {
+  id: string;
+  name: string;
+  kind: Kind;
+  email: string;
+  joined: string;
+  seen: string;
+  stopped: boolean;
+  removed: boolean;
+  freePosts: number;
+  approved: number;
+  posts: number;
+  leads: number;
+  waitingSince: string | null;
+  contacted: boolean;
+  forgotPassword: boolean;
+};
+export type HistoryRow = { id: string; at: string; who: string; business: string | null; text: string };
+export type BusinessDetail = BusinessRow & { activity: { at: string; text: string }[]; history: HistoryRow[] };
+export type Overview = {
+  businesses: number;
+  thisWeek: number;
+  hereThisWeek: number;
+  approved: number;
+  samplesToday: number;
+  attention: { waiting: number; password: number; used_up: number };
+};

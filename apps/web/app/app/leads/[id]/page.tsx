@@ -1,6 +1,6 @@
 "use client";
 
-import { PLATFORM_NAME, canMoveLead, replySchema, showTimeLeft, showWhen, type Lead, type LeadStatus } from "@tenrota/shared";
+import { PLATFORM_NAME, canMoveLead, replySchema, showTimeLeft, showWhen, type Lead, type LeadStatus } from "@10rota/shared";
 import { Send } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useState } from "react";

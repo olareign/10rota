@@ -1,6 +1,6 @@
 "use client";
 
-import { sellsSchema } from "@tenrota/shared";
+import { sellsSchema } from "@10rota/shared";
 import { useState } from "react";
 import { Button, TextArea } from "@/components/ui";
 

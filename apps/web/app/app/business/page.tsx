@@ -1,6 +1,6 @@
 "use client";
 
-import { FREE_POSTS, KIND_NAME, freePostsLeft } from "@tenrota/shared";
+import { FREE_POSTS, KIND_NAME, freePostsLeft } from "@10rota/shared";
 import { Head, PageOf } from "@/components/app/page-of";
 import { SellsForm } from "@/components/app/sells";
 import { useDo } from "@/components/app/use-do";

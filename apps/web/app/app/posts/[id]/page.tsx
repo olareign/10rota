@@ -1,6 +1,6 @@
 "use client";
 
-import { showDateTime, showWhen } from "@tenrota/shared";
+import { showDateTime, showWhen } from "@10rota/shared";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Gone } from "@/components/app/gone";

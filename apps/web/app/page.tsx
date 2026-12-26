@@ -1,7 +1,7 @@
 import { ArrowRight, Check, Heart, MessageCircle, Send } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { PLATFORMS, PLATFORM_NAME } from "@tenrota/shared";
+import { PLATFORMS, PLATFORM_NAME } from "@10rota/shared";
 import { Ring, ShiftPath } from "@/components/landing/backdrop";
 import { SiteFooter } from "@/components/landing/site-footer";
 import { Reveal } from "@/components/landing/reveal";

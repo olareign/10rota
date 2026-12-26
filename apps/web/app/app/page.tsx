@@ -1,6 +1,6 @@
 "use client";
 
-import { FREE_POSTS, freePostsLeft, nextToReview, setupLeft, showTimeLeft, showWhen } from "@tenrota/shared";
+import { FREE_POSTS, freePostsLeft, nextToReview, setupLeft, showTimeLeft, showWhen } from "@10rota/shared";
 import { ArrowRight, Check } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";

@@ -1,6 +1,6 @@
 "use client";
 
-import { PLATFORMS, PLATFORM_NAME, type Platform } from "@tenrota/shared";
+import { PLATFORMS, PLATFORM_NAME, type Platform } from "@10rota/shared";
 import { Pause, Play } from "lucide-react";
 import { HoursForm } from "@/components/app/hours";
 import { Head, PageOf } from "@/components/app/page-of";
@@ -15,7 +15,7 @@ export default function Staff() {
     const name = PLATFORM_NAME[platform];
     const ok = await confirm(
       on
-        ? { title: `Connect ${name}?`, text: `When Tenrota is live you’ll sign in on ${name}’s own page. In this preview we only mark it as connected.`, yes: "Connect" }
+        ? { title: `Connect ${name}?`, text: `When 10rota is live you’ll sign in on ${name}’s own page. In this preview we only mark it as connected.`, yes: "Connect" }
         : { title: `Disconnect ${name}?`, text: "Approved posts won’t be sent there until you connect it again.", yes: "Disconnect" },
     );
     if (ok) run({ type: "account.set", platform, on });

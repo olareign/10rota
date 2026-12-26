@@ -4,4 +4,8 @@ packages:
 ignoredBuiltDependencies:
   - unrs-resolver
 onlyBuiltDependencies:
+  - "@embedded-postgres/darwin-x64"
+  - "@embedded-postgres/darwin-arm64"
+  - "@embedded-postgres/linux-x64"
+  - esbuild
   - sharp

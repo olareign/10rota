@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FREE_POSTS, PLATFORMS, PLATFORM_NAME } from "@tenrota/shared";
+import { FREE_POSTS, PLATFORMS, PLATFORM_NAME } from "@10rota/shared";
 import { SampleButton } from "@/components/app/sample";
 import { LogoName } from "@/components/logo";
 import { Art, Brand, Logo } from "@/components/ui";
@@ -74,7 +74,7 @@ export const SiteFooter = () => (
         </div>
       </div>
       <div className="small-print">
-        <p>© {new Date().getFullYear()} Tenrota. Names, numbers and messages on this page are examples.</p>
+        <p>© {new Date().getFullYear()} 10rota. Names, numbers and messages on this page are examples.</p>
         <Link href="/terms">Terms and privacy</Link>
       </div>
     </div>

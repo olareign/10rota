@@ -19,9 +19,9 @@
 | Landing page sections | Getting started, comparison, pricing, questions | Owner |
 | Paid prices | Shown as “Price coming soon” until they are agreed | Default |
 | Background drawings | Ring of ten, shift path and rota bars, all from the logo. They move only with scrolling | Owner asked for SVG backgrounds |
+| Name | 10rota everywhere, in the logo and in the text. It was Tenrota before | Owner |
 
 ## Open questions
-- Does the name in the text also become 10rota, or only the logo?
 - Prices and AI budget.
 - Where the code lives (repository) and where staging runs.
 - Domain and trademark for the name.

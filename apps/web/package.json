@@ -1,5 +1,5 @@
 {
-  "name": "@tenrota/web",
+  "name": "@10rota/web",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -10,7 +10,7 @@
     "typecheck": "next typegen && tsc -p ."
   },
   "dependencies": {
-    "@tenrota/shared": "workspace:*",
+    "@10rota/shared": "workspace:*",
     "lucide-react": "^1.96.0",
     "next": "16.5.3",
     "react": "19.3.1",
