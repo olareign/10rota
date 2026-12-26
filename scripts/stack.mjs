@@ -29,14 +29,19 @@ export async function startStack({ webPort, apiPort, live = false, keepIn, dbPor
   // A new key each time: only these two programs need it, so it never has to be written down.
   const env = { ...process.env, DATABASE_URL: db.url, WEB_KEY: randomBytes(32).toString("hex"), WEB_URL: `http://localhost:${webPort}`, API_URL: `http://127.0.0.1:${apiPort}`, RATE_LIMITS: limits };
   const running = [];
-  const stop = async () => {
-    for (const p of running) {
+  const end = () => {
+    for (const p of running.splice(0)) {
       try {
         process.kill(-p.pid);
       } catch {
         // Already stopped.
       }
     }
+  };
+  // Also when a check crashes, so nothing is left running.
+  process.once("exit", end);
+  const stop = async () => {
+    end();
     await db.stop();
   };
   try {

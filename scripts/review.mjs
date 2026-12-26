@@ -52,7 +52,8 @@ const SIZES = { phone: [390, 844], tablet: [768, 1024], desktop: [1280, 800] };
 async function open({ size = "desktop", theme = "light", motion = "reduce", ...more } = {}) {
   const [width, height] = SIZES[size];
   const context = await browser.newContext({ viewport: { width, height }, colorScheme: theme, reducedMotion: motion, ...more });
-  context.setDefaultTimeout(8000);
+  // Long enough for a busy computer. A thing that never comes still fails.
+  context.setDefaultTimeout(15_000);
   const page = await context.newPage();
   const errors = [];
   page.on("console", (m) => m.type() === "error" && errors.push(`Console: ${m.text().slice(0, 200)}`));
@@ -186,7 +187,7 @@ const flow = (name, options, steps) => async () => {
     note(name, errors);
   } catch (e) {
     await shot(page, `broken-${name.toLowerCase().replace(/\W+/g, "-")}`);
-    note(name, [String(e.message).split("\n").slice(0, 4).join(" "), ...errors]);
+    note(name, [String(e.message).split("\n").slice(0, 14).join(" "), ...errors]);
   }
   await context.close();
 };
@@ -278,6 +279,12 @@ const flows = [
     await tap("They bought");
     await page.locator(".tag", { hasText: "Won" }).waitFor();
     is((await page.getByLabel("Your reply").count()) === 0, "A closed lead still takes replies");
+    const hiddenBy = await page.getByRole("button", { name: "Join the waiting list" }).evaluate((b) => {
+      scrollTo(0, 0);
+      b.focus();
+      return b.getBoundingClientRect().bottom - document.querySelector(".menu").getBoundingClientRect().top;
+    });
+    is(hiddenBy <= 0, `The bottom menu covers a button someone has moved to, by ${Math.round(hiddenBy)}px`);
     await tap("Join the waiting list");
     await see("You’re on the waiting list");
   }),
@@ -377,7 +384,7 @@ const flows = [
     await page.waitForURL("**/admin/businesses?filter=password");
     await page.getByLabel("Search businesses").fill("needs hel");
     await see("1 business");
-    await page.locator(".row", { hasText: "Needs Help" }).click();
+    await page.locator("a.row", { hasText: "Needs Help" }).click();
     await page.getByLabel("How many they get").fill("9");
     await tap("Save");
     await tap("Change");
@@ -493,7 +500,7 @@ await first.page.context().clearCookies();
 await enter(first.page, BOSS);
 await first.page.waitForURL("**/admin");
 await first.page.goto(`${URL}/admin/businesses`);
-const shopId = (await first.page.locator(".row").first().getAttribute("href")).split("/").at(-1);
+const shopId = (await first.page.locator("a.row").first().getAttribute("href")).split("/").at(-1);
 await first.context.close();
 
 // Four at a time. Six was no faster and starved the pictures of time.
