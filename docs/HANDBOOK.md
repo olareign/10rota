@@ -19,7 +19,10 @@
 | What a record looks like | `packages/shared/src/schema.ts` |
 | What may happen (approve, edit, reply, limits) | `packages/shared/src/rules.ts` |
 | Post ideas, sample shop | `packages/shared/src/content.ts` |
-| The helper's answers | `packages/shared/src/helper.ts` |
+| Fixed answers, for the sample shop and when writing is off | `packages/shared/src/helper.ts` |
+| How the staff write, and what they are told | `apps/api/src/prompt.ts` |
+| What may never be made up, and what gets written next | `packages/shared/src/write.ts` |
+| What writing may cost | Admin, Writing. The models and their prices are in `apps/api/src/claude.ts` |
 | Prices and what each plan gives | `packages/shared/src/plans.ts` |
 | Pricing, questions, steps, comparison words | `components/landing/sections.tsx` |
 | Number of free posts, open or close sign-ups | Admin, Settings. No code |
@@ -56,6 +59,12 @@ tries, one new code every 45 seconds and 5 an hour. Until then they can look aro
 type a code each time they sign in. Every email is noted in `emails`, without its code or link, and the admin sees any that
 failed. With emails off nobody is asked for a code, and an admin makes password links by hand.
 On your own computer nothing is sent: `pnpm dev` keeps the emails at http://localhost:3222.
+
+**Writing.** Adding `ANTHROPIC_API_KEY` switches it on. An ask goes: check the limits and set money aside (`budget.ts`), ask
+Claude with no transaction open (`claude.ts`), check the words for anything made up, then lock the business and save, unless the
+post changed meanwhile (`writing.ts`). Every ask is one line in `uses`, with its cost and never its words. Prices in `claude.ts`
+are copied from platform.claude.com, so check them when changing a model.
+On your own computer a pretend writer answers for free. `WRITE_FOR_REAL=yes ANTHROPIC_API_KEY=... pnpm dev` uses the real one.
 
 ## Changing the database
 Add the next numbered file in `apps/api/migrations`. Never edit one that has run on staging or production. A new table with

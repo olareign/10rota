@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import path from "node:path";
 import { localDb } from "../apps/api/local-db.mjs";
 import { mailbox } from "./mailbox.mjs";
+import { writer } from "./writer.mjs";
 
 export const root = path.resolve(import.meta.dirname, "..");
 const api = path.join(root, "apps/api");
@@ -25,11 +26,14 @@ const once = (args, env) =>
     p.on("close", (code) => (code ? fail(new Error(out)) : done(out)));
   });
 
-export async function startStack({ webPort, apiPort, mailPort, live = false, keepIn, dbPort, log = "ignore", limits = "on" }) {
+export async function startStack({ webPort, apiPort, mailPort, writePort, live = false, keepIn, dbPort, log = "ignore", limits = "on" }) {
   const db = await localDb({ keepIn, port: dbPort });
   const mail = await mailbox(mailPort);
+  // Real writing costs real money, so it is only used when asked for: WRITE_FOR_REAL=yes with your own key.
+  const real = live && process.env.WRITE_FOR_REAL === "yes" && process.env.ANTHROPIC_API_KEY;
+  const pen = real ? { url: "https://api.anthropic.com", close() {} } : await writer(writePort);
   // A new key each time: only these two programs need it, so it never has to be written down.
-  const env = { ...process.env, DATABASE_URL: db.url, WEB_KEY: randomBytes(32).toString("hex"), WEB_URL: `http://localhost:${webPort}`, API_URL: `http://127.0.0.1:${apiPort}`, RATE_LIMITS: limits, RESEND_API_KEY: "local", RESEND_FROM: "10rota <hello@10rota.test>", RESEND_URL: `http://127.0.0.1:${mailPort}` };
+  const env = { ...process.env, DATABASE_URL: db.url, WEB_KEY: randomBytes(32).toString("hex"), WEB_URL: `http://localhost:${webPort}`, API_URL: `http://127.0.0.1:${apiPort}`, RATE_LIMITS: limits, RESEND_API_KEY: "local", RESEND_FROM: "10rota <hello@10rota.test>", RESEND_URL: `http://127.0.0.1:${mailPort}`, ANTHROPIC_API_KEY: real || "local", ANTHROPIC_URL: pen.url };
   const running = [];
   const end = () => {
     for (const p of running.splice(0)) {
@@ -45,6 +49,7 @@ export async function startStack({ webPort, apiPort, mailPort, live = false, kee
   const stop = async () => {
     end();
     mail.close();
+    pen.close();
     await db.stop();
   };
   try {

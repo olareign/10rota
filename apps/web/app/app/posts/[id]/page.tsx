@@ -1,11 +1,11 @@
 "use client";
 
-import { showDateTime, showWhen } from "@10rota/shared";
+import { isOwnPhoto, showDateTime, showWhen } from "@10rota/shared";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Gone } from "@/components/app/gone";
 import { Head, PageOf } from "@/components/app/page-of";
-import { PostCard } from "@/components/app/post";
+import { PostCard, PostNotes } from "@/components/app/post";
 import { Art, PostTag } from "@/components/ui";
 
 export default function PostPage() {
@@ -20,7 +20,7 @@ export default function PostPage() {
           <>
             <Head title={post.topic} back={{ href: "/app/posts", label: "Posts" }} />
             <div className="cols">
-              <PostCard post={post} business={ws.business} />
+              <PostCard post={post} business={ws.business} staff={ws.social} />
               <div className="stack soft">
                 {post.problem && (
                   <div className="note bad">
@@ -52,10 +52,9 @@ export default function PostPage() {
                     </dd>
                     <dt>{["review", "approved"].includes(post.status) ? "Planned for" : "Date"}</dt>
                     <dd>{showWhen(post.goesOut, now)}</dd>
-                    <dt>Why this post</dt>
-                    <dd>{post.why}</dd>
                   </dl>
                 </section>
+                <PostNotes post={post} staff={ws.social.name} own={isOwnPhoto(ws, post.image)} />
                 <section className="card">
                   <h2>History</h2>
                   <ol className="history">

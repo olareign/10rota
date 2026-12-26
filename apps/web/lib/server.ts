@@ -60,13 +60,23 @@ export async function whoIsHere(): Promise<Me | null> {
   return me.ok ? me.data : null;
 }
 
-/** The signed-in person's picture, passed straight through. */
-export async function myPhoto(): Promise<ArrayBuffer | null> {
+/** A private picture, passed straight through: the person's own, or one of their business's photos. */
+export async function picture(path: string): Promise<ArrayBuffer | null> {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return null;
   const { API_URL, WEB_KEY } = settings();
-  const res = await fetch(`${API_URL}/auth/photo`, { signal: AbortSignal.timeout(WAIT), cache: "no-store", headers: { "x-web-key": WEB_KEY, authorization: `Bearer ${token}` } }).catch(() => null);
+  const res = await fetch(API_URL + path, { signal: AbortSignal.timeout(WAIT), cache: "no-store", headers: { "x-web-key": WEB_KEY, authorization: `Bearer ${token}` } }).catch(() => null);
   return res?.ok ? res.arrayBuffer() : null;
+}
+
+/** For our own pages only. Another site can make a browser send something here, but it can't fake where it came from. */
+export const fromOurPage = (req: Request) => req.headers.get("sec-fetch-site") === "same-origin" || (!!req.headers.get("origin") && new URL(req.headers.get("origin")!).host === req.headers.get("host"));
+/** Passes one request on and gives the answer back as it is. Used where a server action would make every other tap wait. */
+export async function pass(req: Request, path: string) {
+  if (!fromOurPage(req)) return Response.json({ ok: false, status: 403, error: "You can’t do that from here." }, { status: 403 });
+  const body: unknown = await req.json().catch(() => null);
+  const key = req.headers.get("idempotency-key");
+  return Response.json(await call(path, { method: "POST", body, ...(key && { key }) }));
 }
 
 /** Remembers a sign-in on this device, and ends the one that was there before. */

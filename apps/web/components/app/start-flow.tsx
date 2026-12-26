@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button, Input, PasswordInput, useTalk } from "@/components/ui";
 import { act, signUp } from "@/lib/actions";
+import { ask } from "@/lib/ask";
 import { newKey } from "@/lib/new-key";
 import type { Answer } from "@/lib/server";
 import { useForm } from "@/lib/use-form";
@@ -159,7 +160,13 @@ export function StartFlow({ me, ws, open }: { me: Me | null; ws: Workspace | nul
           }
         />
       ) : step === "about" ? (
-        <AboutForm kind={kind} about="" website="" save="Next" onSave={(a) => save({ type: "business.about", ...a }, next)} />
+        <AboutForm kind={kind} about="" website="" save="Next" onSave={(a) =>
+            save({ type: "business.about", ...a }, () => {
+              // The staff start on the first post now, while the owner chooses their face. Home carries on if this doesn't finish.
+              void ask("/me/write", { type: "next" });
+              next();
+            })
+          } />
       ) : (
         <LookForm
           look={LOOKS[0]}

@@ -3,7 +3,7 @@
 import type { LeadStatus, Platform, PostStatus } from "@10rota/shared";
 import { PLATFORM_NAME } from "@10rota/shared";
 import { Eye, EyeOff, Moon, Sun } from "lucide-react";
-import Image from "next/image";
+import Image, { type ImageProps } from "next/image";
 import {
   createContext,
   useCallback,
@@ -60,6 +60,8 @@ export function Button({ look, busy = false, className = "", onClick, ...rest }:
 export const Art = ({ name, size = 28 }: { name: string; size?: number }) => (
   <Image src={`/icons/${name}.svg`} alt="" width={size} height={size} unoptimized />
 );
+/** A post's picture. The owner's own photos are private, so they skip the shared picture store. */
+export const Shot = ({ src, alt, ...rest }: ImageProps) => <Image src={src} alt={alt} {...rest} unoptimized={String(src).startsWith("/me/")} />;
 export const Brand = ({ name, size = 18 }: { name: Platform; size?: number }) => (
   <Image src={`/brands/${name}.svg`} alt={PLATFORM_NAME[name]} width={size} height={size} unoptimized />
 );

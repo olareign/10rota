@@ -37,6 +37,17 @@
 | Prices are not in the admin yet | There is nothing to sell until they are agreed | Default |
 | Repository | Public, one repository for the web app and the server. Moves to Pacifylabs later | Owner |
 | Hosting | Website on Vercel, server on Render, database on Neon | Owner. The server is never put on Vercel |
+| Writing | Claude, on the best quality, at most $20 a month for everyone together | Owner |
+| Only one file talks to Claude | `apps/api/src/claude.ts`. Another writer could take its place | Default |
+| Made-up prices | The writer is told never to, and our own code checks every price, percent, phone number, link, discount and guarantee against what the owner said. It is written again once, then given up | Being told isn't enough to promise it |
+| Money is set aside before asking | Each ask first books more than it usually costs, so many people at once can't pass the limit. A rare ask written twice can pass it by a few cents | Default |
+| When we never hear back | What was set aside stays counted as spent | We may have been billed |
+| Posts written without being asked | Asked for by the open page, never by the server, at most three waiting and never more than the free posts left | Nothing is paid for that nobody would see |
+| Reading a website | Claude fetches it, only from that address. Our server never opens an address someone typed | Safer than fetching it ourselves |
+| Sample shop's writing | Ready-made words | Strangers could otherwise spend the owner's money |
+| Photos for posts | Made smaller in the browser (1080 px, 300 kB), kept in the database, seen only by their owner | No file storage needed yet. Move them out when the database nears its free 0.5 GB, about 1,500 photos |
+| No key, switched off, or limit reached | Posts come from the ready-made ideas, as before | Nothing stops working |
+| When Claude declines to write | Another Claude model is tried automatically | Default |
 
 ## Open questions
 - Prices and AI budget.

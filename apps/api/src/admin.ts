@@ -2,11 +2,15 @@ import { Body, Controller, Get, HttpCode, Inject, Injectable, Param, Post, Query
 import {
   ADMIN_PAGE,
   DID,
+  DID_ALSO,
   DID_BEFORE,
+  QUALITY,
   adminActionSchema,
   businessQuery,
   historyQuery,
   settingsSchema,
+  writingQuery,
+  writingSchema,
   type BusinessDetail,
   type BusinessFilter,
   type BusinessRow,
@@ -15,9 +19,13 @@ import {
   type Overview,
   type Page,
   type Settings,
+  type Writing,
+  type WritingReport,
+  type WritingRow,
 } from "@10rota/shared";
 import { z } from "zod";
 import { Auth, passwordLink } from "./auth";
+import { Budget, SINCE, SPENT } from "./budget";
 import { CONFIG, type Config } from "./config";
 import { Db, type Tx } from "./db";
 import { For, Me, No, read, type Person } from "./http";
@@ -45,6 +53,7 @@ const ONLY: Record<BusinessFilter, string> = {
   removed: "b.removed_at is not null",
 };
 const SORT = { newest: "b.created_at desc", oldest: "b.created_at", name: "lower(b.name)", seen: "b.seen_at desc" };
+const WRITING_SORT = { spent: "spent desc", posts: "posts desc", name: "lower(name)" };
 const HISTORY = `h.id::text, h.at, u.email as who, b.name as business, h.text
   from admin_history h join users u on u.id = h.admin_id left join businesses b on b.id = h.business_id`;
 /** Someone searching for "50%" means those characters, not "50 and anything". */
@@ -57,6 +66,7 @@ export class Admin {
     @Inject(Db) private readonly db: Db,
     @Inject(CONFIG) private readonly config: Config,
     @Inject(Auth) private readonly auth: Auth,
+    @Inject(Budget) private readonly budget: Budget,
   ) {}
 
   async overview(): Promise<Overview> {
@@ -69,11 +79,12 @@ export class Admin {
          count(*) filter (where ${ONLY.password})::int as password,
          count(*) filter (where ${ONLY.used_up})::int as used_up,
          count(*) filter (where ${ONLY.emails})::int as emails,
+         (select count(*)::int from uses where status = 'failed' and kind <> 'photo' and at > now() - interval '1 day') as unwritten,
          (select count(*)::int from businesses d where d.demo and d.created_at > now() - interval '1 day') as "samplesToday"
        ${FROM}`,
     );
-    const { waiting, password, used_up, emails, ...rest } = rows[0];
-    return { ...rest, emailsOn: !!this.config.RESEND_API_KEY, attention: { waiting, password, used_up, emails } };
+    const { waiting, password, used_up, emails, unwritten, ...rest } = rows[0];
+    return { ...rest, emailsOn: !!this.config.RESEND_API_KEY, writing: await this.budget.state(), attention: { unwritten, waiting, password, used_up, emails } };
   }
 
   async businesses(input: unknown): Promise<Page<BusinessRow>> {
@@ -90,11 +101,11 @@ export class Admin {
     if (!rows[0]) throw new No(404, "This business isn’t here.");
     const activity = await this.db.pool.query("select at, action from events where business_id = $1 and action <> all($2) order by id desc limit 20", [
       rows[0].id,
-      Object.entries(DID).flatMap(([action, words]) => (words ? [] : [action])),
+      Object.entries({ ...DID, ...DID_ALSO }).flatMap(([action, words]) => (words ? [] : [action])),
     ]);
     const history = await this.db.pool.query<HistoryRow>(`select ${HISTORY} where h.business_id = $1 order by h.id desc limit 20`, [rows[0].id]);
     const emails = await this.db.pool.query<EmailRow>("select e.at, e.kind, e.status from emails e join users u on u.id = e.user_id where u.business_id = $1 order by e.id desc limit 10", [rows[0].id]);
-    return { ...rows[0], activity: activity.rows.map((e) => ({ at: e.at, text: DID[e.action as keyof typeof DID] ?? DID_BEFORE[e.action] ?? e.action })), history: history.rows, emails: emails.rows };
+    return { ...rows[0], activity: activity.rows.map((e) => ({ at: e.at, text: DID[e.action as keyof typeof DID] ?? DID_ALSO[e.action] ?? DID_BEFORE[e.action] ?? e.action })), history: history.rows, emails: emails.rows };
   }
 
   async change(admin: Person, input: string, body: unknown): Promise<{ said: string; link?: string }> {
@@ -186,6 +197,39 @@ export class Admin {
     });
   }
 
+  /** This month's writing: how much, by whom and for how much. Never the words. */
+  async writing(input: unknown): Promise<WritingReport> {
+    const { search, sort, page } = read(writingQuery, input);
+    const now = await this.db.pool.query<Writing>(`select writing_on as on, writing_quality as quality, writing_cents / 100.0::float8 as monthly, asks_a_day as "asksADay" from settings`);
+    const sums = await this.db.pool.query<Pick<WritingReport, "spent" | "posts" | "changes" | "businesses" | "failed">>(
+      `select ${SPENT} as spent, coalesce(sum(posts), 0)::int as posts, count(*) filter (where kind = 'change' and status = 'done')::int as changes,
+         count(distinct business_id) filter (where status = 'done')::int as businesses, count(*) filter (where status = 'failed' and kind <> 'photo')::int as failed
+       from uses where at >= ${SINCE("month")}`,
+    );
+    const last = await this.db.pool.query<{ at: string; text: string }>("select at, problem as text from uses where status = 'failed' and at > now() - interval '7 days' order by id desc limit 1");
+    const each = `select b.id, b.name, sum(s.posts)::int as posts, count(*) filter (where s.kind = 'change' and s.status = 'done')::int as changes,
+        count(*) filter (where s.kind <> 'photo')::int as asks, sum(s.cost)::float8 as spent
+      from uses s join businesses b on b.id = s.business_id where s.at >= ${SINCE("month")} and b.name ilike $1 group by b.id`;
+    const total = await this.db.pool.query<{ n: number }>(`select count(*)::int as n from (${each}) x`, [like(search)]);
+    const { rows } = await this.db.pool.query<WritingRow>(`select * from (${each}) x order by ${WRITING_SORT[sort]}, id limit $2 offset $3`, [like(search), ADMIN_PAGE, (page - 1) * ADMIN_PAGE]);
+    return { settings: now.rows[0]!, state: await this.budget.state(), ...sums.rows[0]!, lastProblem: last.rows[0] ?? null, list: paged(rows, total.rows[0]!.n, page) };
+  }
+
+  async saveWriting(admin: Person, input: unknown) {
+    const next = read(writingSchema, input);
+    const cents = Math.round(next.monthly * 100);
+    const money = (c: number) => `$${c % 100 ? (c / 100).toFixed(2) : c / 100}`;
+    return this.db.system(async (tx) => {
+      const old = (await tx.query("select * from settings for update")).rows[0];
+      await tx.query("update settings set writing_on = $1, writing_quality = $2, writing_cents = $3, asks_a_day = $4", [next.on, next.quality, cents, next.asksADay]);
+      if (old.writing_on !== next.on) await this.note(tx, admin, null, next.on ? "Switched writing on" : "Switched writing off");
+      if (old.writing_quality !== next.quality) await this.note(tx, admin, null, `Changed writing quality from ${QUALITY[old.writing_quality as Writing["quality"]].name} to ${QUALITY[next.quality].name}`);
+      if (old.writing_cents !== cents) await this.note(tx, admin, null, `Changed the most to spend a month from ${money(old.writing_cents)} to ${money(cents)}`);
+      if (old.asks_a_day !== next.asksADay) await this.note(tx, admin, null, `Changed asks a day from ${old.asks_a_day} to ${next.asksADay}`);
+      return { said: "Saved." };
+    });
+  }
+
   private note(tx: Tx, admin: Person, businessId: string | null, text: string) {
     return tx.query("insert into admin_history (admin_id, business_id, text) values ($1, $2, $3)", [admin.id, businessId, text]);
   }
@@ -231,6 +275,15 @@ export class AdminController {
   @Get("settings")
   settings() {
     return this.admin.settings();
+  }
+  @Get("writing")
+  writing(@Query() query: unknown) {
+    return this.admin.writing(query);
+  }
+  @HttpCode(200)
+  @Post("writing")
+  saveWriting(@Me() me: Person, @Body() body: unknown) {
+    return this.admin.saveWriting(me, body);
   }
   @HttpCode(200)
   @Post("settings")

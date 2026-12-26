@@ -19,7 +19,7 @@ const PAGES: Found[] = [
   { href: "/app/leads", label: "Leads", small: "Page" },
   { href: "/app/staff", label: "Staff, hours and accounts", small: "Page" },
   { href: "/app/ask", label: "Ask", small: "Page" },
-  { href: "/app/business", label: "Your business", small: "Page" },
+  { href: "/app/business", label: "Your business, facts and photos", small: "Page" },
   { href: "/app/account", label: "Your account and password", small: "Page" },
 ];
 const LINKS = [

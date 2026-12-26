@@ -95,7 +95,7 @@ const PageSkeleton = ({ kind }: { kind: SkeletonKind }) => (
   </div>
 );
 
-const KIND: Record<string, SkeletonKind> = { posts: "list", leads: "list", businesses: "list", history: "list", staff: "form", business: "form", settings: "form", account: "form", ask: "chat" };
+const KIND: Record<string, SkeletonKind> = { posts: "list", leads: "list", businesses: "list", history: "list", staff: "form", business: "form", settings: "form", writing: "home", account: "form", ask: "chat" };
 /** The placeholder for whichever page is on its way. */
 export function Loading() {
   const [, , part, id] = usePathname().split("/");

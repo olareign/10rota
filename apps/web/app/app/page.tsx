@@ -1,14 +1,13 @@
 "use client";
 
-import { TIME_ZONE, freePostsLeft, nextToReview, setupLeft, showTimeLeft, showWhen } from "@10rota/shared";
+import { TIME_ZONE, freePostsLeft, isOwnPhoto, nextToReview, setupLeft, showTimeLeft, showWhen } from "@10rota/shared";
 import { ArrowRight, Check } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { PageOf } from "@/components/app/page-of";
-import { PostCard } from "@/components/app/post";
+import { PostCard, PostNotes } from "@/components/app/post";
 import { SalesManager } from "@/components/app/sales";
 import { Staffer } from "@/components/app/staffer";
-import { Art, Brand } from "@/components/ui";
+import { Art, Brand, Shot } from "@/components/ui";
 import { useHere } from "@/lib/workspace";
 
 const SETUP_AT: Record<string, string> = { about: "/app/business", hours: "/app/staff", accounts: "/app/staff" };
@@ -19,7 +18,7 @@ const hello = (now: Date) => {
 };
 
 export default function Home() {
-  const { me } = useHere();
+  const { me, making } = useHere();
   return (
     <PageOf>
       {(ws, now) => {
@@ -107,13 +106,13 @@ export default function Home() {
                     <h2>Next post: {post.topic}</h2>
                     <span className="soft-text small">Planned for {showWhen(post.goesOut, now)}</span>
                   </div>
-                  <PostCard key={post.id} post={post} business={ws.business} />
+                  <PostCard key={post.id} post={post} business={ws.business} staff={ws.social} />
                 </section>
               ) : (
                 <section className="card empty">
                   <Art name="checkmark-circle-48" size={52} />
-                  <h2>Nothing to check</h2>
-                  <p>Your next post will appear here when it’s ready.</p>
+                  <h2>{making ? `${ws.social.name} is writing your next post` : "Nothing to check"}</h2>
+                  <p>{making ? "It will be here in a moment." : "Your next post will appear here when it’s ready."}</p>
                   <Link className="b" href="/app/posts">
                     See your posts
                   </Link>
@@ -127,7 +126,7 @@ export default function Home() {
                       {coming.map((p) => (
                         <li key={p.id}>
                           <Link href={`/app/posts/${p.id}`}>
-                            <Image className="thumb" src={p.image} alt="" width={112} height={112} />
+                            <Shot className="thumb" src={p.image} alt="" width={112} height={112} />
                             <span>
                               <b>{p.topic}</b>
                               <small>{showWhen(p.goesOut, now)}</small>
@@ -142,6 +141,7 @@ export default function Home() {
               </div>
               </div>
               <div className="stack soft">
+                {post && <PostNotes post={post} staff={ws.social.name} own={isOwnPhoto(ws, post.image)} />}
                 {setup.some((s) => !s.done) && (
                   <section className="card">
                     <h2>Finish setting up</h2>

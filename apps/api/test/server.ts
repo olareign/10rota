@@ -41,12 +41,35 @@ async function postbox() {
   return { box, to, next, url: `http://127.0.0.1:${(http.address() as AddressInfo).port}`, close: () => http.close() };
 }
 
+/** Stands in for Claude. `answers` are given in turn, and the last one stays. Each can be an answer, or a whole reply of its own. */
+type Reply = { json?: unknown; status?: number; error?: string; stop?: string; wait?: number; usage?: Record<string, unknown> };
+async function pretendClaude() {
+  const box = { asked: [] as any[], answers: [] as Reply[] };
+  const http = createServer((req, res) => {
+    let body = "";
+    req.on("data", (d) => (body += d));
+    req.on("end", async () => {
+      const asked = JSON.parse(body);
+      box.asked.push(asked);
+      const a = (box.answers.length > 1 ? box.answers.shift() : box.answers[0]) ?? {};
+      if (a.wait) await new Promise((r) => setTimeout(r, a.wait));
+      if (a.status) return res.writeHead(a.status, { "content-type": "application/json", "x-should-retry": "false" }).end(JSON.stringify({ type: "error", error: { type: "invalid_request_error", message: a.error ?? "no" } }));
+      res.writeHead(200, { "content-type": "application/json" }).end(
+        JSON.stringify({ id: "msg_1", type: "message", role: "assistant", model: asked.model, content: [{ type: "text", text: JSON.stringify(a.json) }], stop_reason: a.stop ?? "end_turn", stop_sequence: null, usage: { input_tokens: 1000, output_tokens: 500, ...a.usage } }),
+      );
+    });
+  });
+  await new Promise<void>((r) => http.listen(0, "127.0.0.1", r));
+  return { box, url: `http://127.0.0.1:${(http.address() as AddressInfo).port}`, close: () => http.close() };
+}
+
 /** The real server on a real, empty database. */
-export async function server({ limits = "off", emails = true }: { limits?: "on" | "off"; emails?: boolean } = {}) {
+export async function server({ limits = "off", emails = true, writing = false }: { limits?: "on" | "off"; emails?: boolean; writing?: boolean } = {}) {
   const post = await postbox();
+  const claude = await pretendClaude();
   const local = await localDb();
   await migrate(local.url);
-  const config = { ...readConfig({ NODE_ENV: "test", DATABASE_URL: local.url, WEB_KEY, WEB_URL: "http://web.test", RATE_LIMITS: limits, ...(emails && { RESEND_API_KEY: "re_test", RESEND_FROM: "10rota <hello@10rota.test>", RESEND_URL: post.url }) }), PORT: 0 };
+  const config = { ...readConfig({ NODE_ENV: "test", DATABASE_URL: local.url, WEB_KEY, WEB_URL: "http://web.test", RATE_LIMITS: limits, ...(emails && { RESEND_API_KEY: "re_test", RESEND_FROM: "10rota <hello@10rota.test>", RESEND_URL: post.url }), ...(writing && { ANTHROPIC_API_KEY: "test", ANTHROPIC_URL: claude.url }) }), PORT: 0 };
   const app = await start(config);
   const base = `http://127.0.0.1:${(app.getHttpServer().address() as AddressInfo).port}`;
   const db = app.get(Db);
@@ -69,6 +92,7 @@ export async function server({ limits = "off", emails = true }: { limits?: "on" 
     return { token: r.body.token as string, email };
   };
   const act = (token: string, action: unknown, key: string = randomUUID()) => call("POST", "/act", { token, body: action, headers: { "idempotency-key": key } });
+  const write = (token: string, body: unknown, key: string = randomUUID()) => call("POST", "/write", { token, body, headers: { "idempotency-key": key } });
   const open = async (token: string): Promise<Workspace> => (await call("GET", "/workspace", { token })).body.ws;
   const overview = async (token: string): Promise<Overview> => (await call("GET", "/admin/overview", { token })).body;
   const admin = async () => {
@@ -85,7 +109,8 @@ export async function server({ limits = "off", emails = true }: { limits?: "on" 
   const stop = async () => {
     await app.close();
     post.close();
+    claude.close();
     await local.stop();
   };
-  return { url: local.url as string, db, post, code, confirm, call, signUp, act, open, admin, overview, stop };
+  return { url: local.url as string, base, db, post, claude: claude.box, write, code, confirm, call, signUp, act, open, admin, overview, stop };
 }

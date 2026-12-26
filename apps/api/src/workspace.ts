@@ -1,20 +1,34 @@
 import { Body, Controller, Get, Headers, HttpCode, Inject, Injectable, Post } from "@nestjs/common";
 import { act, actionSchema, needsEmail, type Workspace } from "@10rota/shared";
 import { z } from "zod";
-import { Db } from "./db";
+import { Db, type Tx } from "./db";
 import { meOf } from "./auth";
 import { For, Me, No, read, type Person } from "./http";
+import { Budget } from "./budget";
 import { load, save } from "./store";
 
-const GONE = "This business is no longer here.";
+export const GONE = "This business is no longer here.";
+
+/** Writes a change and the note about it, inside the transaction that locked the business. */
+export async function commit(tx: Tx, person: Person, old: Workspace, now: Workspace, note: { key: string; action: string; target: string | null; said: string }) {
+  const id = person.businessId!;
+  const next = { ...now, rev: old.rev + 1 };
+  await save(tx, id, old, next);
+  await tx.query("insert into events (business_id, user_id, key, action, target, said) values ($1, $2, $3, $4, $5, $6)", [id, person.id, note.key, note.action, note.target, note.said]);
+  return next;
+}
 
 @Injectable()
 export class Workspaces {
-  constructor(@Inject(Db) private readonly db: Db) {}
+  constructor(
+    @Inject(Db) private readonly db: Db,
+    @Inject(Budget) private readonly budget: Budget,
+  ) {}
 
-  open(id: string): Promise<Workspace> {
+  async open(id: string): Promise<Workspace> {
+    const writing = await this.budget.open();
     return this.db.business(id, async (tx) => {
-      const ws = await load(tx, id);
+      const ws = await load(tx, id, writing);
       if (!ws) throw new No(404, GONE);
       await tx.query("update businesses set seen_at = now() where id = $1 and seen_at < now() - interval '5 minutes'", [id]);
       return ws;
@@ -22,28 +36,20 @@ export class Workspaces {
   }
 
   /** One change: lock the business, apply the shared rule, write what changed and note it, all or nothing. */
-  act(person: Person, input: unknown, sentKey: string | undefined) {
+  async act(person: Person, input: unknown, sentKey: string | undefined) {
     const id = person.businessId!;
     const action = read(actionSchema, input);
     if (!person.confirmed && needsEmail(action)) throw new No(403, "Confirm your email first.", "email");
     const key = read(z.uuid("Each change needs its own key."), sentKey);
+    const writing = await this.budget.open();
     return this.db.business(id, async (tx) => {
-      const ws = await load(tx, id, true);
+      const ws = await load(tx, id, writing, true);
       if (!ws) throw new No(404, GONE);
       const before = await tx.query<{ said: string }>("select said from events where business_id = $1 and key = $2", [id, key]);
       if (before.rows[0]) return { said: before.rows[0].said, ws };
       const result = act(ws, action, new Date());
       if (!result.ok) throw new No(422, result.error);
-      const next = { ...result.ws, rev: ws.rev + 1 };
-      await save(tx, id, ws, next);
-      await tx.query("insert into events (business_id, user_id, key, action, target, said) values ($1, $2, $3, $4, $5, $6)", [
-        id,
-        person.id,
-        key,
-        action.type,
-        "id" in action ? action.id : null,
-        result.said,
-      ]);
+      const next = await commit(tx, person, ws, result.ws, { key, action: action.type, target: "id" in action ? action.id : null, said: result.said });
       return { said: result.said, ws: next };
     });
   }

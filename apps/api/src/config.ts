@@ -16,9 +16,14 @@ const schema = z
     RESEND_FROM: z.string().regex(/^.+ <[^@\s]+@[^@\s]+>$/, "Write it like: 10rota <hello@example.com>").optional(),
     /** Only tests may send somewhere else. */
     RESEND_URL: z.url().default("https://api.resend.com"),
+    /** Adding the key lets the staff write. Without it, posts come from our ready-made ideas. */
+    ANTHROPIC_API_KEY: z.string().min(1).optional(),
+    /** Only tests may ask somewhere else. */
+    ANTHROPIC_URL: z.url().default("https://api.anthropic.com"),
   })
   .refine((c) => !c.RESEND_API_KEY || c.RESEND_FROM, { path: ["RESEND_FROM"], message: "Needed to send email" })
   .refine((c) => c.NODE_ENV !== "production" || c.RESEND_URL === "https://api.resend.com", { path: ["RESEND_URL"], message: "Leave it out in production" })
+  .refine((c) => c.NODE_ENV !== "production" || c.ANTHROPIC_URL === "https://api.anthropic.com", { path: ["ANTHROPIC_URL"], message: "Leave it out in production" })
   .refine((c) => c.NODE_ENV !== "production" || c.RATE_LIMITS === "on", { path: ["RATE_LIMITS"], message: "Limits must stay on in production" });
 export type Config = z.infer<typeof schema>;
 export const CONFIG = Symbol("config");

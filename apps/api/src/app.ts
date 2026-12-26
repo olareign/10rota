@@ -4,11 +4,13 @@ import type { NestExpressApplication } from "@nestjs/platform-express";
 import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import { Admin, AdminController, OfferController } from "./admin";
 import { Auth, AuthController } from "./auth";
+import { Budget } from "./budget";
 import { CONFIG, type Config } from "./config";
 import { Db } from "./db";
 import { For, Gate, Problems } from "./http";
 import { Mail } from "./mail";
 import { WorkspaceController, Workspaces } from "./workspace";
+import { WriteController, Writer } from "./writing";
 
 @Controller("health")
 class Health {
@@ -35,13 +37,15 @@ class App {
           getTracker: (req) => String(req.headers["x-visitor"] ?? req.ip),
         }),
       ],
-      controllers: [Health, AuthController, WorkspaceController, OfferController, AdminController],
+      controllers: [Health, AuthController, WorkspaceController, WriteController, OfferController, AdminController],
       providers: [
         { provide: CONFIG, useValue: config },
         Db,
         Mail,
         Auth,
+        Budget,
         Workspaces,
+        Writer,
         Admin,
         { provide: APP_FILTER, useClass: Problems },
         // The key check runs first, so a stranger can't use up anyone's allowance.
@@ -55,8 +59,8 @@ class App {
 export async function start(config: Config) {
   const app = await NestFactory.create<NestExpressApplication>(App.with(config), { logger: ["error", "warn"] });
   app.disable("x-powered-by");
-  // Room for a profile picture. Every other field has its own, much smaller limit.
-  app.useBodyParser("json", { limit: "150kb" });
+  // Room for one photo. Every other field has its own, much smaller limit.
+  app.useBodyParser("json", { limit: "420kb" });
   app.enableShutdownHooks();
   await app.listen(config.PORT);
   return app;

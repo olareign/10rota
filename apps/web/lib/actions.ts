@@ -1,6 +1,6 @@
 "use server";
 
-import type { Action, AdminAction, Me, Settings, Workspace } from "@10rota/shared";
+import type { Action, AdminAction, Me, Settings, Workspace, Writing } from "@10rota/shared";
 import { refresh, revalidatePath } from "next/cache";
 import { call, remember, whoIsHere, type Answer } from "./server";
 
@@ -39,6 +39,11 @@ export const act = async (action: Action, key: string) => call<{ said: string; w
 
 export async function changeBusiness(id: string, action: AdminAction) {
   const got = await call<{ said: string; link?: string }>(`/admin/businesses/${encodeURIComponent(id)}`, { method: "POST", body: action });
+  refresh();
+  return got;
+}
+export async function saveWriting(form: Writing) {
+  const got = await call<{ said: string }>("/admin/writing", { method: "POST", body: form });
   refresh();
   return got;
 }

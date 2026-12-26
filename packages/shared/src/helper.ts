@@ -3,8 +3,8 @@ import { showPosts } from "./format";
 import type { Workspace } from "./schema";
 import { freePostsLeft, nextToReview } from "./rules";
 
-/* The chat helper's fixed answers. They come from the business's own records, so they are always true. The AI answers
-   anything else later, behind the same function. */
+/* Fixed answers from the business's own records, so they are always true. Used in the sample shop, and whenever the staff
+   can't write. */
 
 const TOPICS: [RegExp, (ws: Workspace, now: Date) => string][] = [
   [
@@ -43,6 +43,8 @@ const TOPICS: [RegExp, (ws: Workspace, now: Date) => string][] = [
   [/human|person|someone|help/i, () => "I can’t pass messages to a person yet. That comes with the next update."],
 ];
 
+/** What to offer first when the staff can write. */
+export const ASK_FIRST = ["Make a new post", "What’s ready for me?", "Do I have any leads?"];
 export const ASK_IDEAS = ["What’s ready for me?", "Will you post without me?", "Do I have any leads?", "How do I pause?"];
 
 export function answer(ws: Workspace, text: string, now: Date) {

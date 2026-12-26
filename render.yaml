@@ -28,5 +28,7 @@ services:
         sync: false
       - key: RESEND_FROM # like: 10rota <hello@example.com>, on a domain Resend has checked
         sync: false
+      - key: ANTHROPIC_API_KEY # lets the staff write. Without it, posts come from ready-made ideas
+        sync: false
       - key: WEB_KEY # the same value as the website's
         sync: false

@@ -199,7 +199,8 @@ describe("changing an account", () => {
     const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(90_000, 7)]).toString("base64");
     expect((await set(Buffer.from("<svg onload=alert(1)>").toString("base64"))).status).toBe(400);
     expect((await set(Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(100_000)]).toString("base64"))).status).toBe(400);
-    expect((await set("A".repeat(200_000))).status).toBe(413);
+    expect((await set("A".repeat(200_000))).status).toBe(400);
+    expect((await set("A".repeat(500_000))).status).toBe(413);
     expect((await set(jpeg)).status).toBe(204);
     expect((await me(token)).photo).toMatch(/^\d/);
     expect((await me(stranger.token)).photo).toBeNull();

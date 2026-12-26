@@ -63,5 +63,13 @@ export const emailChangedLetter = (web: string, name: string, to: string) =>
     end: "If this wasn’t you, reply to this email straight away and we’ll help.",
   });
 
+export const writingLimitLetter = (web: string, spent: string, limit: string) =>
+  letter(`Writing has used ${spent} of ${limit} this month`, web, {
+    title: `${spent} of ${limit} used`,
+    lines: ["Your 10rota staff have used most of this month’s money for writing.", "At the limit, writing stops until next month. Everything else carries on."],
+    button: { text: "See the writing page", link: `${web}/admin/writing` },
+    end: "You can change the limit there. We send this once for each limit.",
+  });
+
 /** Enough of the address to recognise, not enough to give it away. */
 const hide = (email: string) => email.replace(/^(.).*(@.*)$/, "$1•••$2");

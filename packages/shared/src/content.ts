@@ -1,9 +1,11 @@
-import { FREE_POSTS, LOOKS, LOOK_NAME, type Goal, type Kind, type Lead, type Post, type Workspace } from "./schema";
+import { FREE_POSTS, LOOKS, LOOK_NAME, type Goal, type Kind, type Lead, type Post, type Words, type Workspace } from "./schema";
 
-/* Starter ideas for each kind of business. The AI takes over this job later through `nextIdea`; until then the words
-   here never claim a price, a discount or a promise the owner hasn't made. */
+/* Starter ideas for each kind of business. Every new business opens to these, so nobody waits. The staff write their own
+   once they know something (write.ts). The words here never claim a price, a discount or a promise the owner hasn't made. */
 
 type Idea = Pick<Post, "topic" | "caption" | "image" | "imageAlt" | "why">;
+/** Words that came from here, and not from someone who knows the business. */
+const PLAIN = { by: "ready", left: null } as const;
 type Business = Workspace["business"];
 
 const IDEAS: Record<Exclude<Kind, "other">, readonly ((name: string) => Idea)[]> = {
@@ -264,22 +266,26 @@ function ideasFor({ kind, name, goal }: Pick<Business, "kind" | "name" | "goal">
   });
 }
 
-export function nextIdea(business: Business, after?: Pick<Post, "topic">): Idea {
+/** Pictures that suit a kind of business, for one that hasn't added its own. */
+export const stockPhotos = (kind: Kind) => ideasFor({ kind, name: "", goal: null }).map((i) => ({ src: i.image, about: i.imageAlt }));
+
+export function nextIdea(business: Business, after?: Pick<Post, "topic">): Words {
   const ideas = ideasFor(business);
   const at = after ? ideas.findIndex((i) => i.topic === after.topic) : -1;
-  return ideas[(at + 1) % ideas.length]!;
+  return { ...ideas[(at + 1) % ideas.length]!, ...PLAIN };
 }
 
 const DAY = 86_400_000;
-/** 5:00 PM in Lagos (UTC+1), `days` from now, never already past. */
+/** 5:00 PM in Lagos (UTC+1), `days` after the next one to come. So each day's post has its own day, even in the evening. */
 export function goesOutAt(now: Date, days: number) {
-  const d = new Date(now.getTime() + days * DAY);
-  d.setUTCHours(16, 0, 0, 0);
-  return (d <= now ? new Date(d.getTime() + DAY) : d).toISOString();
+  const next = new Date(now);
+  next.setUTCHours(16, 0, 0, 0);
+  return new Date(next.getTime() + (days + (next <= now ? 1 : 0)) * DAY).toISOString();
 }
 
-const makePost = (id: string, idea: Idea, now: Date, days: number, more: Partial<Post> = {}): Post => ({
+export const makePost = (id: string, idea: Idea & Partial<Words>, now: Date, days: number, more: Partial<Post> = {}): Post => ({
   id,
+  ...PLAIN,
   ...idea,
   platforms: ["instagram", "facebook", "tiktok"],
   status: "review",
@@ -287,6 +293,7 @@ const makePost = (id: string, idea: Idea, now: Date, days: number, more: Partial
   version: 1,
   approvedVersion: null,
   problem: null,
+  change: null,
   history: [{ at: new Date(now.getTime() + Math.min(days, 0) * DAY).toISOString(), text: "Your social media manager made it" }],
   ...more,
 });
@@ -314,6 +321,9 @@ export function newWorkspace({ name, kind = "other", goal = null }: { name: stri
     accounts: { instagram: "off", facebook: "off", tiktok: "off" },
     salesWaiting: false,
     tourSeen: false,
+    knows: { tone: "friendly", never: "", facts: [] },
+    photos: [],
+    writing: false,
     posts: firstPosts(business, now),
     leads: [],
     chat: [],
@@ -356,9 +366,29 @@ export function demoWorkspace(now: Date): Workspace {
     accounts: { instagram: "on", facebook: "on", tiktok: "expired" },
     salesWaiting: false,
     tourSeen: false,
+    knows: {
+      tone: "friendly",
+      never: "cheap, best in Nigeria",
+      facts: ["Every chair and sofa is made to order in Lagos", "Delivery is free within Lagos", "Sofas start from ₦450,000", "Orders take three weeks", "We are closed on Sundays"].map((text, i) => ({ id: `f${i + 1}`, text })),
+    },
+    photos: f.map((i, n) => ({ id: `s${n + 1}`, src: i.image, about: i.imageAlt })),
+    writing: true,
     posts: [
-      makePost("d1", f[0]!, now, 0),
-      makePost("d2", f[1]!, now, 1),
+      makePost("d1", { ...f[0]!, by: "staff", left: { what: "the price", why: "You haven’t told me what these chairs cost, and I never guess." } }, now, 0),
+      makePost("d2", { ...f[1]!, by: "staff" }, now, 1),
+      makePost(
+        "d3",
+        {
+          topic: "Weekend sofa sale",
+          caption: "Your new sofa just got easier to bring home.\n\nTake 10% off every sofa until Sunday. Each one is made to order here in Lagos, and delivery within the city is free.\n\nWant one? Send us a message.\n\nAda Homes\n#SofaSale #LagosHomes",
+          image: f[2]!.image,
+          imageAlt: f[2]!.imageAlt,
+          why: "You asked for a post about your sale.",
+          by: "staff",
+        },
+        now,
+        2,
+      ),
       past("d5", f[3]!, 1, { status: "published" }),
       past("d6", { ...f[2]!, topic: "Three cushions, one look" }, 2, {
         status: "failed",
@@ -388,6 +418,9 @@ export function demoWorkspace(now: Date): Workspace {
       lead("l4", "Chidi", "facebook", "Two armchairs", "I’ll take the two green ones.", 70, { status: "won", why: "Asked to buy." }),
       lead("l5", "Sade", "instagram", "Reading lamp", "Do you sell only the lamp?", 90, { status: "lost", why: "Asked about one item." }),
     ],
-    chat: [],
+    chat: [
+      { id: "c0", from: "you", text: "Make a post for our weekend sale. 10% off all sofas until Sunday.", post: null, picks: [] },
+      { id: "c1", from: "staff", text: "Done. It’s waiting for you to check.", post: "d3", picks: ["Make one about delivery", "What’s ready for me?", "Do I have any leads?"] },
+    ],
   };
 }

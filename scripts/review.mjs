@@ -42,7 +42,7 @@ if (!quick && !only) {
 }
 
 // Limits are off only because every check here comes from one address. The server tests cover them.
-const stack = await startStack({ webPort: PORT, apiPort: 3212, mailPort: 3213, limits: "off" });
+const stack = await startStack({ webPort: PORT, apiPort: 3212, mailPort: 3213, writePort: 3214, limits: "off" });
 const BOSS = { email: "boss@10rota.test", password: "the admin password" };
 const bossLink = await stack.makeAdmin(BOSS.email);
 
@@ -156,6 +156,7 @@ const ADMIN_PAGES = () => [
   ["admin", "/admin"],
   ["admin-businesses", "/admin/businesses"],
   ["admin-business", `/admin/businesses/${shopId}`],
+  ["admin-writing", "/admin/writing"],
   ["admin-history", "/admin/history"],
   ["admin-settings", "/admin/settings"],
   ["admin-account", "/admin/account"],
@@ -364,7 +365,8 @@ const flows = [
     await page.locator("dialog.box").getByRole("button", { name: "Connect" }).click();
     await page.locator(".toast", { hasText: "Connected." }).waitFor();
     await tap("Ask", "link");
-    await tap("Will you post without me?");
+    await page.getByLabel("Your message").fill("Will you post without me?");
+    await tap("Send");
     await see("Nothing goes out until you approve it. If you change");
   }),
   flow("Sample never signs you out without asking, and your business is kept", {}, async ({ page, see, tap }) => {
@@ -527,6 +529,112 @@ const flows = [
     await page.getByLabel("Their name").fill("Zee");
     await tap("Save");
     await page.locator(".on-duty", { hasText: "Zee" }).waitFor();
+  }),
+  flow("Writing in the sample: ask for a change, put it back, a post made in the chat", { size: "phone" }, async ({ page, see, tap }) => {
+    await sample(page);
+    const words = await page.locator(".caption").first().innerText();
+    await tap("Ask Amara");
+    await see("What should I change?");
+    await tap("Ask");
+    await see("Choose one, or say it in your own words");
+    await shot(page, "write-1-ask", true);
+    await page.getByRole("radio", { name: "Say what we offer" }).check();
+    await page.locator(".tell").getByRole("button", { name: "Ask" }).click();
+    await see("I used what you told me about prices and delivery.");
+    await see("Sofas start from ₦450,000");
+    await shot(page, "write-2-done", true);
+    await tap("Put it back");
+    await see("It’s back how it was.");
+    is((await page.locator(".caption").first().innerText()) === words, "The earlier words didn’t come back");
+    await page.goto(`${URL}/app/ask`);
+    await see("10% off all sofas until Sunday");
+    await tap("Make one about delivery");
+    await see("Free delivery in Lagos");
+    await shot(page, "write-3-chat", true);
+    await page.locator(".new-post").last().click();
+    await page.waitForURL("**/app/posts/*");
+    await see("We bring it to your door");
+  }),
+  flow("Writing: posts are written unasked, changed on request, and a failure changes nothing", {}, async ({ page, see, tap, errors }) => {
+    await join(page, "Writers Shop");
+    await see("A ready-made idea");
+    await page.goto(`${URL}/app/business`);
+    await page.getByLabel("Add a fact").fill("We open at 9 on weekdays");
+    await tap("Add");
+    await page.locator(".known", { hasText: "We open at 9 on weekdays" }).waitFor();
+    // Knowing one thing is enough for the staff to replace the ready-made posts, without being asked.
+    await page.goto(`${URL}/app`);
+    await see("Something good is waiting for you here.");
+    await see("What you told Amara");
+    await see("I left out the price");
+    await tap("Ask Amara");
+    await page.getByLabel("Tell Amara what to change").fill("Break it");
+    await page.locator(".tell").getByRole("button", { name: "Ask" }).click();
+    await see("Amara is writing");
+    await shot(page, "write-4-writing");
+    await see("Your post hasn’t changed.");
+    await shot(page, "write-5-failed");
+    await see("Something good is waiting for you here.");
+    await tap("Ask Amara");
+    await page.getByRole("radio", { name: "Shorter" }).check();
+    await page.locator(".tell").getByRole("button", { name: "Ask" }).click();
+    await see("Need something good? Ask us today.");
+    await tap("Approve");
+    await see("Approved.");
+    await page.goto(`${URL}/app/ask`);
+    await page.getByLabel("Your message").fill("Make a post about our opening hours");
+    await tap("Send");
+    await see("Done. It’s waiting for you to check.");
+    await page.reload();
+    await see("The post you asked for");
+    is(errors.length === 0, errors.join());
+  }),
+  flow("What the staff know: website, facts, photos, how it sounds", { size: "phone" }, async ({ page, see, tap }) => {
+    await join(page, "Knows Shop");
+    await page.goto(`${URL}/app/business`);
+    await tap("Read it");
+    await see("Enter your website first");
+    await page.getByLabel("Your website").fill("knows.example.com");
+    await tap("Read it");
+    await see("Keep what’s right");
+    await shot(page, "knows-1-site", true);
+    await page.getByRole("checkbox", { name: "We work with small shops" }).uncheck();
+    await tap("Keep 2 facts");
+    await page.locator(".known", { hasText: "You can order by message" }).waitFor();
+    is((await page.locator(".known", { hasText: "We work with small shops" }).count()) === 0, "A fact was kept that nobody chose");
+    await tap("Remove: You can order by message");
+    await see("Removed.");
+    await tap("Undo");
+    await page.locator(".known", { hasText: "You can order by message" }).waitFor();
+    await page.getByLabel("Add photos").setInputFiles([{ name: "shop.jpg", mimeType: "image/jpeg", buffer: await readFile(path.join(web, "public/photos/shop.jpg")) }, { name: "not.jpg", mimeType: "image/jpeg", buffer: Buffer.from("hello") }]);
+    await see("We couldn’t open not.jpg");
+    await see("1 of 40");
+    is(await page.locator(".shots .own img").evaluate((i) => i.decode().then(() => i.naturalWidth > 300)), "The photo doesn’t show");
+    await page.getByRole("radio", { name: "Playful" }).check();
+    await page.getByLabel("Never say").fill("cheap");
+    await page.locator("form", { hasText: "Never say" }).getByRole("button", { name: "Save" }).click();
+    await see("Saved.");
+    await page.reload();
+    is(await page.getByRole("radio", { name: "Playful" }).isChecked(), "How it sounds wasn’t kept");
+    await shot(page, "knows-2-full", true);
+    await page.locator(".shots .own button").click();
+    await page.locator("dialog.box").getByRole("button", { name: "Remove" }).click();
+    await see("Photo removed.");
+    await see("0 of 40");
+  }),
+  flow("Admin: the writing limit is checked, changed and noted", {}, async ({ page, see, tap }) => {
+    await enterBoss(page);
+    await page.getByRole("link", { name: "Writing" }).first().click();
+    await page.waitForURL("**/admin/writing");
+    await page.getByLabel("Most to spend a month").fill("lots");
+    await tap("Save");
+    await see("Enter an amount like 20");
+    await page.getByLabel("Most to spend a month").fill("$25");
+    await tap("Save");
+    await page.locator("dialog.box").getByRole("button", { name: "Save" }).click();
+    await see(/of \$25/);
+    await page.goto(`${URL}/admin/history`);
+    await see("Changed the most to spend a month from $20 to $25");
   }),
   flow("Admin: find a business, give posts, stop it, answer a forgotten password", { size: "phone" }, async ({ page, see, tap }) => {
     const owner = await open();

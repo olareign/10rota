@@ -61,14 +61,15 @@ export function IntroForm({ first, save, onSave }: { first: { name: string; kind
   );
 }
 
-export function AboutForm({ kind, about, website, save, onSave }: { kind: Kind; about: string; website: string; save: string; onSave: (a: { about: string; website: string }) => Promise<Answer<unknown>> }) {
+/** `site` is false where the website has its own place on the page. */
+export function AboutForm({ kind, about, website, save, site = true, onSave }: { kind: Kind; about: string; website: string; save: string; site?: boolean; onSave: (a: { about: string; website: string }) => Promise<Answer<unknown>> }) {
   const f = useForm(aboutSchema, { about, website }, onSave);
   const { onChange, ...text } = f.text("about");
   return (
     <form className="stack" {...f.props}>
       {f.problem && <Problem>{f.problem}</Problem>}
       <TextArea label="What do you do, and who for?" placeholder={KIND_EXAMPLE[kind]} hint="Write it the way you’d tell a friend." maxLength={600} {...text} onChange={(e) => onChange({ target: { value: e.target.value } })} />
-      <Input label="Website, if you have one" placeholder="dosinex.com" inputMode="url" autoComplete="url" maxLength={200} {...f.text("website")} />
+      {site && <Input label="Website, if you have one" placeholder="dosinex.com" inputMode="url" autoComplete="url" maxLength={200} {...f.text("website")} />}
       <Button type="submit" look="go" className="big" busy={f.busy}>
         {save}
       </Button>

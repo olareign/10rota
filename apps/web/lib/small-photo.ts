@@ -1,21 +1,40 @@
-const SIDE = 256;
+import { SHOT_MAX } from "@10rota/shared";
 
-/** Cuts a picture to a small square and gives it back as base64, without the place and time a phone hides inside. null when it can't be read. */
-export async function small(file: File): Promise<string | null> {
-  try {
-    const picture = await createImageBitmap(file);
-    const side = Math.min(picture.width, picture.height);
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = SIDE;
-    const pen = canvas.getContext("2d");
-    if (!pen || !side) return null;
-    // JPEG has no see-through, and would turn it black.
-    pen.fillStyle = "#fff";
-    pen.fillRect(0, 0, SIDE, SIDE);
-    pen.drawImage(picture, (picture.width - side) / 2, (picture.height - side) / 2, side, side, 0, 0, SIDE, SIDE);
-    picture.close();
-    return canvas.toDataURL("image/jpeg", 0.86).split(",")[1] ?? null;
-  } catch {
-    return null;
+const SIDE = 256;
+/** What Instagram shows at full width. */
+const POST_SIDE = 1080;
+
+/** Draws a picture again and gives it back as base64 JPEG, without the place and time a phone hides inside. */
+async function draw(file: File, plan: (w: number, h: number) => { from: [number, number, number, number]; to: [number, number] }, sharp: number[]) {
+  const picture = await createImageBitmap(file);
+  const { from, to } = plan(picture.width, picture.height);
+  const canvas = document.createElement("canvas");
+  [canvas.width, canvas.height] = to;
+  const pen = canvas.getContext("2d");
+  if (!pen || !to[0] || !to[1]) return null;
+  // JPEG has no see-through, and would turn it black.
+  pen.fillStyle = "#fff";
+  pen.fillRect(0, 0, ...to);
+  pen.drawImage(picture, ...from, 0, 0, ...to);
+  picture.close();
+  for (const quality of sharp) {
+    const data = canvas.toDataURL("image/jpeg", quality).split(",")[1];
+    if (data && data.length * 0.75 <= SHOT_MAX) return data;
   }
+  return null;
 }
+
+/** A small square for a person's face. null when the file can't be read. */
+export const small = (file: File) =>
+  draw(file, (w, h) => ({ from: [(w - Math.min(w, h)) / 2, (h - Math.min(w, h)) / 2, Math.min(w, h), Math.min(w, h)], to: [SIDE, SIDE] }), [0.86]).catch(() => null);
+
+/** A photo for a post: whole, no bigger than it is shown, and only as sharp as fits. null when the file can't be read. */
+export const forPosts = (file: File) =>
+  draw(
+    file,
+    (w, h) => {
+      const k = Math.min(1, POST_SIDE / Math.max(w, h));
+      return { from: [0, 0, w, h], to: [Math.round(w * k), Math.round(h * k)] };
+    },
+    [0.84, 0.74, 0.6, 0.45],
+  ).catch(() => null);

@@ -23,6 +23,7 @@
 @keyframes tap { 40% { scale: 0.94; } }
 @keyframes ring { from { opacity: 0.8; scale: 1; } to { opacity: 0; scale: 1.6; } }
 @keyframes sk-in { from { opacity: 0; } }
+@keyframes sweep { from { background-position: 100% 0; } to { background-position: 0 0; } }
 @keyframes sk-sweep { 60%, 100% { transform: translateX(100%); } }
 
 /* Skeletons: shapes of what is coming, one light crossing them all together. */

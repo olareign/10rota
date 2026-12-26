@@ -9,6 +9,10 @@ import {
   aboutSchema,
   introSchema,
   staffNameSchema,
+  factSchema,
+  voiceSchema,
+  websiteSchema,
+  FACTS_MAX,
   LOOKS,
   type Lead,
   type LeadStatus,
@@ -29,6 +33,7 @@ export const actionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("post.approve"), id, version: z.number().int().positive() }),
   z.object({ type: z.literal("post.recall"), id }),
   z.object({ type: z.literal("post.another"), id }),
+  z.object({ type: z.literal("post.back"), id }),
   z.object({ type: z.literal("post.skip"), id }),
   z.object({ type: z.literal("post.retry"), id }),
   z.object({ type: z.literal("post.posted"), id }),
@@ -39,6 +44,10 @@ export const actionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("staff.look"), look: z.enum(LOOKS), name: z.string().max(100) }),
   introSchema.extend({ type: z.literal("business.intro") }),
   z.object({ type: z.literal("business.about"), about: z.string().max(1200), website: z.string().max(400) }),
+  z.object({ type: z.literal("website"), website: z.string().max(400) }),
+  z.object({ type: z.literal("facts.add"), facts: z.array(z.string().max(400)).min(1).max(FACTS_MAX) }),
+  z.object({ type: z.literal("facts.remove"), id }),
+  z.object({ type: z.literal("voice"), tone: z.string().max(40), never: z.string().max(400) }),
   z.object({ type: z.literal("account.set"), platform: z.enum(PLATFORMS), on: z.boolean() }),
   z.object({ type: z.literal("sales.wait") }),
   z.object({ type: z.literal("tour.seen") }),
@@ -85,6 +94,12 @@ export const setupLeft = (ws: Workspace) => [
   { id: "accounts", label: "Connect an account", done: Object.values(ws.accounts).includes("on") },
 ];
 
+/** Adds a question and its answer to the chat. */
+export function talk(ws: Workspace, asked: string, { text, post = null, picks = [] }: { text: string; post?: string | null; picks?: string[] }): Workspace {
+  const n = Number(ws.chat.at(-1)?.id.slice(1) ?? -1) + 1;
+  return { ...ws, chat: [...ws.chat, { id: `c${n}`, from: "you", text: asked, post: null, picks: [] }, { id: `c${n + 1}`, from: "staff", text, post, picks }] };
+}
+
 export function act(ws: Workspace, a: Action, now: Date): Result {
   const at = now.toISOString();
   const changePost = (id: string, change: (p: Post) => Partial<Post> | string, note: string, said: string): Result => {
@@ -109,7 +124,7 @@ export function act(ws: Workspace, a: Action, now: Date): Result {
         a.id,
         (p) =>
           p.status === "review" || canMovePost(p.status, "review")
-            ? { caption: words.data, status: "review", version: p.version + 1, approvedVersion: null, problem: null }
+            ? { caption: words.data, status: "review", version: p.version + 1, approvedVersion: null, problem: null, change: null }
             : "This post can’t be changed any more.",
         "You changed the words",
         "Your changes are saved.",
@@ -121,7 +136,7 @@ export function act(ws: Workspace, a: Action, now: Date): Result {
       if (post && post.approvedVersion === a.version) return { ok: true, ws, said: "Already approved." };
       if (post && post.version !== a.version) return no("This post has changed. Read it again before you approve it.");
       if (post?.status === "review" && freePostsLeft(ws) === 0) return no("You’ve used your free posts. Plans open soon.");
-      return changePost(a.id, (p) => move(p, "approved", { approvedVersion: p.version }), "You approved it", "Approved.");
+      return changePost(a.id, (p) => move(p, "approved", { approvedVersion: p.version, change: null }), "You approved it", "Approved.");
     }
     case "post.recall":
       return changePost(
@@ -135,10 +150,18 @@ export function act(ws: Workspace, a: Action, now: Date): Result {
         a.id,
         (p) =>
           p.status === "review"
-            ? { ...nextIdea(ws.business, p), version: p.version + 1, approvedVersion: null }
+            ? { ...nextIdea(ws.business, p), version: p.version + 1, approvedVersion: null, change: null }
             : "Only a post in review can be replaced.",
         "You asked for another",
         "Here’s another one.",
+      );
+    case "post.back":
+      return changePost(
+        a.id,
+        (p) =>
+          p.status !== "review" ? "This post has already moved on." : p.change ? { ...p.change.from, change: null, version: p.version + 1 } : "There’s nothing to put back.",
+        "You put the earlier words back",
+        "It’s back how it was.",
       );
     case "post.skip":
       return changePost(a.id, (p) => move(p, "skipped"), "You skipped it", "Skipped.");
@@ -196,6 +219,33 @@ export function act(ws: Workspace, a: Action, now: Date): Result {
       if (!found.success) return no(found.error.issues[0]?.message ?? "Check what you wrote.");
       return { ok: true, said: "Saved.", ws: { ...ws, business: { ...ws.business, ...found.data } } };
     }
+    case "website": {
+      const website = websiteSchema.safeParse(a.website);
+      if (!website.success) return no(website.error.issues[0]?.message ?? "Check the website.");
+      return { ok: true, said: "Saved.", ws: { ...ws, business: { ...ws.business, website: website.data } } };
+    }
+    case "facts.add": {
+      const facts = [...ws.knows.facts];
+      let n = Math.max(0, ...facts.map((f) => Number(f.id.slice(1))));
+      let added = 0;
+      for (const text of a.facts) {
+        const fact = factSchema.safeParse(text);
+        if (!fact.success) return no(fact.error.issues[0]?.message ?? "Check the fact.");
+        if (facts.some((f) => f.text.toLowerCase() === fact.data.toLowerCase())) continue;
+        if (facts.length === FACTS_MAX) return no(`You can keep ${FACTS_MAX} facts. Remove one first.`);
+        facts.push({ id: `f${++n}`, text: fact.data });
+        added++;
+      }
+      if (!added) return no("You’ve already added that.");
+      return { ok: true, said: added === 1 ? "Added." : `${added} facts added.`, ws: { ...ws, knows: { ...ws.knows, facts } } };
+    }
+    case "facts.remove":
+      return { ok: true, said: "Removed.", ws: { ...ws, knows: { ...ws.knows, facts: ws.knows.facts.filter((f) => f.id !== a.id) } } };
+    case "voice": {
+      const voice = voiceSchema.safeParse(a);
+      if (!voice.success) return no(voice.error.issues[0]?.message ?? "Check what you wrote.");
+      return { ok: true, said: "Saved.", ws: { ...ws, knows: { ...ws.knows, ...voice.data } } };
+    }
     case "account.set":
       return {
         ok: true,
@@ -209,15 +259,7 @@ export function act(ws: Workspace, a: Action, now: Date): Result {
     case "ask": {
       const text = a.text.trim().slice(0, 500);
       if (!text) return no("Type a question first.");
-      const n = Number(ws.chat.at(-1)?.id.slice(1) ?? -1) + 1;
-      return {
-        ok: true,
-        said: "",
-        ws: {
-          ...ws,
-          chat: [...ws.chat, { id: `c${n}`, from: "you", text }, { id: `c${n + 1}`, from: "staff", text: answer(ws, text, now) }],
-        },
-      };
+      return { ok: true, said: "", ws: talk(ws, text, { text: answer(ws, text, now) }) };
     }
   }
 }

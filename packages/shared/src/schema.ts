@@ -69,13 +69,22 @@ export type LeadStatus = (typeof LEAD_STATUSES)[number];
 export const FREE_POSTS = 3;
 export const CAPTION_MAX = 2200;
 
+/** How a business likes to sound. */
+export const TONES = ["friendly", "professional", "playful", "straight"] as const;
+export type Tone = (typeof TONES)[number];
+export const TONE_NAME: Record<Tone, string> = { friendly: "Friendly", professional: "Professional", playful: "Playful", straight: "Straight to the point" };
+export const FACTS_MAX = 30;
+export const PHOTOS_MAX = 40;
+/** Posts waiting to be checked at one time. More than this and nobody would read them. */
+export const REVIEW_MAX = 20;
+
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Choose a time");
 const when = z.iso.datetime();
 
 const email = z.string().trim().toLowerCase().max(254, "That email is too long").pipe(z.email("Enter an email like ada@example.com"));
 const password = z.string().min(10, "Use at least 10 characters").max(128, "Keep it under 128 characters");
-/** Goes up when the terms change, so we know which wording a person agreed to. */
-export const TERMS_VERSION = 1;
+/** Goes up when the terms change, so we know which wording a person agreed to. 2: who does the writing. */
+export const TERMS_VERSION = 2;
 
 export const signInSchema = z.object({ email, password: z.string().min(1, "Enter your password").max(128, "Keep it under 128 characters") });
 export const forgotSchema = z.object({ email });
@@ -91,6 +100,10 @@ export const changeEmailSchema = z.object({ email, password: z.string().max(128,
 /** A small square JPEG the browser has already cut and shrunk, as base64. null takes the picture away. */
 export const PHOTO_MAX = 100_000;
 export const photoSchema = z.object({ photo: z.base64("Choose another picture").max(Math.ceil(PHOTO_MAX / 3) * 4, "That picture is too big").nullable() });
+
+/** A photo for posts, already made smaller by the browser. */
+export const SHOT_MAX = 300_000;
+export const shotSchema = z.object({ photo: z.base64("Choose another photo").min(1, "Choose a photo").max(Math.ceil(SHOT_MAX / 3) * 4, "That photo is too big") });
 
 export const signUpSchema = z.object({
   person: personNameSchema,
@@ -113,13 +126,15 @@ export type Hours = z.infer<typeof hoursSchema>;
 export const introSchema = z.object({ name: businessNameSchema, kind: z.enum(KINDS, "Choose the closest one"), goal: z.enum(GOALS, "Choose one") });
 export type Intro = z.infer<typeof introSchema>;
 /** "dosinex.com" is what people type, so the https:// is added for them. */
-const website = z
+export const websiteSchema = z
   .string()
   .trim()
   .max(200, "Keep it under 200 characters")
   .transform((w) => (w && !/^[a-z]+:/i.test(w) ? `https://${w}` : w))
   .refine((w) => w === "" || (URL.canParse(w) && /^https?:\/\/[^\s/]+\.[^\s/]+/i.test(w)), "Enter a website like dosinex.com");
-export const aboutSchema = z.object({ about: z.string().trim().min(10, "Write a sentence about your business").max(600, "Keep it under 600 characters"), website });
+export const aboutSchema = z.object({ about: z.string().trim().min(10, "Write a sentence about your business").max(600, "Keep it under 600 characters"), website: websiteSchema });
+export const factSchema = z.string().trim().min(3, "Write the fact first").max(160, "Keep it under 160 characters");
+export const voiceSchema = z.object({ tone: z.enum(TONES, "Choose one"), never: z.string().trim().max(200, "Keep it under 200 characters") });
 export const staffNameSchema = z.string().trim().min(2, "Give them a name").max(30, "Keep the name under 30 characters");
 export const captionSchema = z
   .string()
@@ -129,20 +144,31 @@ export const captionSchema = z
 
 export const replySchema = z.string().trim().min(1, "Write a reply first").max(1000, "Keep it under 1,000 characters");
 
-export const postSchema = z.object({
-  id: z.string(),
+/** Everything about a post that writing can change, and that can be put back. */
+const wordsSchema = z.object({
   topic: z.string(),
   caption: z.string(),
   image: z.string(),
   imageAlt: z.string(),
+  why: z.string(),
+  /** "ready" words come from our own set of ideas. "staff" words were written for this business. */
+  by: z.enum(["ready", "staff"]).default("ready"),
+  /** Something the post would be better with, that the owner hasn't told us. */
+  left: z.object({ what: z.string(), why: z.string() }).nullable().default(null),
+});
+export type Words = z.infer<typeof wordsSchema>;
+
+export const postSchema = wordsSchema.extend({
+  id: z.string(),
   platforms: z.array(z.enum(PLATFORMS)).min(1),
   status: z.enum(POST_STATUSES),
   goesOut: when,
-  why: z.string(),
   /** Goes up with every change, so an approval always covers the exact words the owner saw. */
   version: z.number().int().positive(),
   approvedVersion: z.number().int().positive().nullable(),
   problem: z.string().nullable(),
+  /** The newest change the owner asked for, kept until they approve, edit or put it back. */
+  change: z.object({ note: z.string(), from: wordsSchema }).nullable().default(null),
   history: z.array(z.object({ at: when, text: z.string() })),
 });
 export type Post = z.infer<typeof postSchema>;
@@ -184,9 +210,17 @@ export const workspaceSchema = z.object({
   accounts: z.record(z.enum(PLATFORMS), z.enum(ACCOUNT_STATUSES)),
   salesWaiting: z.boolean(),
   tourSeen: z.boolean(),
+  /** What the staff may use when they write. */
+  knows: z
+    .object({ tone: z.enum(TONES).default("friendly"), never: z.string().default(""), facts: z.array(z.object({ id: z.string(), text: z.string() })).default([]) })
+    .default({ tone: "friendly", never: "", facts: [] }),
+  /** `about` says what is in the photo. Empty until someone has looked at it. */
+  photos: z.array(z.object({ id: z.string(), src: z.string(), about: z.string() })).default([]),
+  /** Whether the staff can write right now. Worked out by the server, never saved. */
+  writing: z.boolean().default(false),
   posts: z.array(postSchema),
   leads: z.array(leadSchema),
-  chat: z.array(z.object({ id: z.string(), from: z.enum(["you", "staff"]), text: z.string() })),
+  chat: z.array(z.object({ id: z.string(), from: z.enum(["you", "staff"]), text: z.string(), post: z.string().nullable().default(null), picks: z.array(z.string()).default([]) })),
 });
 export type Workspace = z.infer<typeof workspaceSchema>;
 
