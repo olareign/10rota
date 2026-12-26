@@ -4,6 +4,7 @@ import Link from "next/link";
 import { PLATFORMS, PLATFORM_NAME } from "@tenrota/shared";
 import { SiteFooter } from "@/components/landing/site-footer";
 import { Reveal } from "@/components/landing/reveal";
+import { Compare, GettingStarted, Pricing, Questions } from "@/components/landing/sections";
 import { Stage } from "@/components/landing/stage";
 import { TopBar } from "@/components/landing/top-bar";
 import { SampleButton } from "@/components/app/sample";
@@ -114,6 +115,10 @@ export default function Landing() {
             <p>When someone wants to buy, you see what they said and a reply you can send.</p>
           </div>
         </section>
+        <GettingStarted />
+        <Compare />
+        <Pricing />
+        <Questions />
         <section className="end" data-rv>
           <div>
             <h2>See your first post now</h2>

@@ -3,13 +3,14 @@ import { Logo, ThemeButton } from "@/components/ui";
 
 export const TopBar = () => (
   <header className="top">
-    <Link href="/" aria-label="Tenrota home">
+    <Link href="/" aria-label="10rota home">
       <Logo />
     </Link>
     <nav aria-label="Main">
       <a href="#staff">Your staff</a>
-      <a href="#posts">Posts</a>
-      <a href="#leads">Leads</a>
+      <a href="#getting-started">Getting started</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#questions">Questions</a>
     </nav>
     <div>
       <ThemeButton />

@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Terms and privacy" };
 export default function Terms() {
   return (
     <main className="gate-form solo soft">
-      <Link href="/" aria-label="Tenrota home">
+      <Link href="/" aria-label="10rota home">
         <Logo />
       </Link>
       <h1>Terms and privacy</h1>

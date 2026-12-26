@@ -13,11 +13,14 @@
 | --- | --- |
 | Colours, sizes, corners | `apps/web/styles/tokens.css` |
 | Timings, the shimmer loader, entrances | `apps/web/styles/motion.css` |
+| The logo | `brand/make.py`, which writes `brand/final` and `components/logo.tsx` |
 | Buttons, fields, tags, lists, dialog, toast | `apps/web/components/ui.tsx`, `styles/ui.css` |
 | What a record looks like | `packages/shared/src/schema.ts` |
 | What may happen (approve, edit, reply, limits) | `packages/shared/src/rules.ts` |
 | Post ideas, sample shop | `packages/shared/src/content.ts` |
 | The helper's answers | `packages/shared/src/helper.ts` |
+| Prices and what each plan gives | `packages/shared/src/plans.ts` |
+| Pricing, questions, steps, comparison words | `components/landing/sections.tsx` |
 | Number of free posts | `FREE_POSTS` in `schema.ts` |
 | Walkthrough steps | `STEPS` in `components/app/tour.tsx` |
 | Where records are kept | `apps/web/lib/workspace.ts` |
@@ -32,5 +35,5 @@ Until then `lib/workspace.ts` keeps records in the browser. It is the only file 
 - Dates only through `format.ts`. Record statuses only through `PostTag` and `LeadTag`.
 - Anything that sends, removes or stops asks first through `useTalk().confirm`, which starts on Cancel.
 - Motion uses the tokens only. Looping motion needs a pause button. All of it is off with reduced motion.
-- Class names are global. Check a short name isn't taken before you use it.
+- Landing styles all sit inside `.lp`. Other class names are global, so check a short name isn't taken.
 - Plain words. Add every new flow to `scripts/review.mjs` and to the sample shop.

@@ -3,6 +3,7 @@
 import { Bell, Check, House, Image as Picture, MessageCircle, Pause, Play, Send, Users } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { LogoTiny } from "@/components/logo";
 import { Art, Brand, Button } from "@/components/ui";
 
 /* The moving picture at the top: one post being made, approved by the owner and published, then a buyer arriving.
@@ -57,7 +58,7 @@ export function Stage() {
         </svg>
         <div className="win">
           <div className="rail">
-            <b>T</b>
+            <LogoTiny className="logo-mark" />
             <House />
             <Picture />
             <Users />

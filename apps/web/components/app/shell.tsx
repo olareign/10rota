@@ -38,7 +38,7 @@ export function Shell({ children }: { children: ReactNode }) {
         Skip to the page
       </a>
       <header className="bar">
-        <Link href="/app" aria-label="Home">
+        <Link href="/app" aria-label="10rota, your home page">
           <Logo />
         </Link>
         <div className="acts">

@@ -90,6 +90,9 @@ dialog.box .acts { margin-top: 8px; justify-content: flex-end; }
   .toasts { bottom: calc(82px + env(safe-area-inset-bottom)); }
 }
 [data-theme="light"] .sun, [data-theme="dark"] .moon { display: none; }
-.logo { display: flex; align-items: center; gap: 10px; font-size: 21px; font-weight: 700; letter-spacing: -0.02em; }
-.logo svg { width: 30px; }
+.logo { display: flex; align-items: center; min-height: 44px; }
+.logo-name { display: block; height: 30px; }
+.logo-tiny { display: none; width: 44px; height: 44px; }
+.logo-name .k { fill: var(--dot); }
+.logo-tiny .k { fill: #ffc9bb; }
 a:has(> .logo) { text-decoration: none; justify-self: start; }

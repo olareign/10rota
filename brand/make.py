@@ -87,3 +87,57 @@ save("c-lockup.svg", f'<path d="{one}"/>' + crew(x + 14 + R, mid, R, 16.5) + rot
 k = 104 / TALL
 b = bounds("1"); one, _ = glyph("1", 128 - (b[2] - b[0]) * k / 2 - 4, 180, k)
 save("c-symbol.svg", f'<path d="{one}"/>' + crew(128, 128, 118, 25))
+
+# ── The chosen logo, C ─────────────────────────────────────────────────────────────────────────────────────────────
+def solid_zero(cx, cy, r, w):
+    """The zero for tiny sizes: the ten people join into one ring, and only the one on duty stays a dot."""
+    m, a, gap = r - w / 2, math.radians(-54), math.radians(33)
+    p = lambda t: f"{n(cx + m * math.cos(t))} {n(cy + m * math.sin(t))}"
+    ring = f'<path d="M{p(a + gap)}A{n(m)} {n(m)} 0 1 1 {p(a - gap)}" fill="none" stroke="currentColor" stroke-width="{n(w)}"/>'
+    return ring + f'<circle class="k" cx="{n(cx + m * math.cos(a))}" cy="{n(cy + m * math.sin(a))}" r="{n(w * .56)}"/>'
+
+os.chdir("..")
+pad = 4                                    # cropped to the ink, so it lines up with what is beside it
+top, tall = mid - R - pad, R * 2 + pad * 2
+one, x = glyph("1", pad, base, s)
+rota, end = word("rota", x + 14 + R * 2 + 20, base, s)
+name = f'<path d="{one}"/>' + crew(x + 14 + R, mid, R, 16.5) + rota
+name_box = f"0 {n(top)} {n(end + pad)} {n(tall)}"
+
+k = 128 / TALL
+one, x = glyph("1", 34, 192, k)
+r = (224 - x - 12) / 2
+tiny = f'<path d="{one}"/>' + solid_zero(224 - r, 128, r, 35)
+
+os.makedirs("final", exist_ok=True)
+def out(file, box, body, dot, colour, tile=""):
+    body = body.replace('class="k"', f'fill="{dot}"')
+    open(f"final/{file}", "w").write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{box}" fill="{colour}" color="{colour}"><title>10rota</title>{tile}{body}</svg>\n')
+TILE = '<rect width="256" height="256" rx="62" fill="#d63f23"/>'
+SQUARE = '<rect width="256" height="256" fill="#d63f23"/>'
+k = 104 / TALL
+b = bounds("1"); one, _ = glyph("1", 128 - (b[2] - b[0]) * k / 2 - 4, 180, k)
+full = f'<g transform="translate(35 35) scale(.727)"><path d="{one}"/>{crew(128, 128, 118, 25)}</g>'
+out("logo.svg", name_box, name, "#d63f23", "#23110d")
+out("logo-on-dark.svg", name_box, name, "#ff8a70", "#fff")
+out("logo-black.svg", name_box, name, "#000", "#000")
+out("logo-white.svg", name_box, name, "#fff", "#fff")
+out("app-icon.svg", "0 0 256 256", full, "#ffc9bb", "#fff", TILE)
+out("app-icon-square.svg", "0 0 256 256", full, "#ffc9bb", "#fff", SQUARE)
+out("tiny.svg", "0 0 256 256", tiny, "#ffc9bb", "#fff", TILE)
+
+open("../apps/web/components/logo.tsx", "w").write(f'''/* Drawn by brand/make.py. Change the shapes there and run it again. */
+
+/** The full name. Its colours follow the page: the words take the text colour, the one on duty takes --dot. */
+export const LogoName = ({{ className }}: {{ className?: string }}) => (
+  <svg className={{className}} viewBox="{name_box}" fill="currentColor" aria-hidden="true" dangerouslySetInnerHTML={{{{ __html: NAME }}}} />
+);
+
+/** The simpler mark for small places, such as the narrow menu. */
+export const LogoTiny = ({{ className }}: {{ className?: string }}) => (
+  <svg className={{className}} viewBox="0 0 256 256" fill="#fff" color="#fff" aria-hidden="true" dangerouslySetInnerHTML={{{{ __html: TINY }}}} />
+);
+
+const NAME = `{name}`;
+const TINY = `{TILE}{tiny}`;
+''')

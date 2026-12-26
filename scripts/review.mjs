@@ -226,6 +226,7 @@ const flows = [
   }),
   flow("Lead: read, reply, close, join the waiting list", { size: "phone" }, async ({ page, see, tap }) => {
     await sample(page);
+    is((await page.locator(".bar .logo svg:visible").count()) === 1, "The menu shows two logos");
     await tap("See the reply", "link");
     await see("corner sofa for a small flat");
     await tap("Send reply");
@@ -288,7 +289,8 @@ const flows = [
   flow("Landing plays, pauses, and shows every section", { motion: "no-preference" }, async ({ page, tap }) => {
     await page.goto(URL, { waitUntil: "networkidle" });
     for (const n of [2, 3, 0]) {
-      await page.locator(`.stage[data-step="${n}"]`).waitFor();
+      // One full loop is 12.2 s, so a slow screenshot can miss a step and still catch it next time round.
+      await page.locator(`.stage[data-step="${n}"]`).waitFor({ timeout: 15000 });
       await page.waitForTimeout(1500);
       await shot(page, `landing-play-${n}`);
     }
@@ -307,6 +309,30 @@ const flows = [
     await page.waitForTimeout(1600);
     const hidden = await page.evaluate(() => [...document.querySelectorAll("[data-rv], .fan figure")].filter((e) => getComputedStyle(e).opacity !== "1").length);
     is(hidden === 0, `${hidden} parts never appeared`);
+  }),
+  flow("Landing: every menu link leads somewhere, answers open, no invented price", { size: "phone" }, async ({ page, see }) => {
+    await page.goto(URL);
+    is((await page.locator(".top .logo svg:visible").count()) === 1, "The header shows two logos");
+    const lost = await page.evaluate(() => [...document.querySelectorAll('a[href^="#"]')].map((a) => a.getAttribute("href")).filter((h) => !document.querySelector(h)));
+    is(lost.length === 0, `Links to nowhere: ${lost}`);
+    const squeezed = await page.evaluate(() => [...document.querySelectorAll(".compare tbody td")].filter((c) => c.offsetWidth < c.parentElement.clientWidth - 40).length);
+    is(squeezed === 0, `${squeezed} comparison boxes don't fill the card`);
+    for (const part of await page.locator("main > section, footer").all()) {
+      await part.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(250);
+    }
+    for (const img of await page.locator(".pricing img, footer img").all()) {
+      await img.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(150);
+      is(await img.evaluate((i) => i.complete && i.naturalWidth > 0), `Icon did not load: ${await img.getAttribute("src")}`);
+    }
+    await page.locator("#pricing").screenshot({ path: path.join(OUT, "pricing-phone.png") });
+    await page.locator("#compare").screenshot({ path: path.join(OUT, "compare-phone.png") });
+    await page.getByText("Do you need my passwords?").click();
+    await see("so we never see them");
+    const prices = await page.locator("#pricing strong").allInnerTexts();
+    is(prices.join() === "Free,Price coming soon,Price coming soon", `Prices shown: ${prices}`);
+    await page.locator("#questions").screenshot({ path: path.join(OUT, "faq-phone.png") });
   }),
   flow("Less motion: nothing moves by itself", {}, async ({ page }) => {
     for (const url of ["/", "/start"]) {

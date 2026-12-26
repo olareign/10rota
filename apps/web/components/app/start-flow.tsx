@@ -101,7 +101,7 @@ export function StartFlow() {
     <div className="gate">
       <main className="gate-form">
         <div className="gate-top">
-          <Link href="/" aria-label="Tenrota home">
+          <Link href="/" aria-label="10rota home">
             <Logo />
           </Link>
           <ThemeButton />

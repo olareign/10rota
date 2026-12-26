@@ -4,6 +4,8 @@
   --p: #d63f23;
   --p-deep: #b8331a;
   --on: #fff;
+  /* The coral person in the logo. */
+  --dot: light-dark(#d63f23, #ff8a70);
   --bg: light-dark(#fffaf8, #2b1c19);
   --card: light-dark(#fff, #392622);
   --tint: light-dark(#fdece7, #4a302a);

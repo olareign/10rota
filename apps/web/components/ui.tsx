@@ -17,6 +17,7 @@ import {
   type ReactNode,
   type TextareaHTMLAttributes,
 } from "react";
+import { LogoName, LogoTiny } from "./logo";
 
 export function Button({ look, className = "", ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { look?: "go" | "bare" | "icon" }) {
   return <button type="button" {...rest} className={`b ${look ?? ""} ${className}`} />;
@@ -29,13 +30,11 @@ export const Art = ({ name, size = 28 }: { name: string; size?: number }) => (
 export const Brand = ({ name, size = 18 }: { name: Platform; size?: number }) => (
   <Image src={`/brands/${name}.svg`} alt={PLATFORM_NAME[name]} width={size} height={size} unoptimized />
 );
+/** The full name, swapped for the tiny mark where the menu is narrow. */
 export const Logo = () => (
   <span className="logo">
-    <svg viewBox="0 0 28 28" aria-hidden="true">
-      <rect width="28" height="28" rx="8" fill="var(--p)" />
-      <path d="M7 9h14M14 9v11" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" />
-    </svg>
-    Tenrota
+    <LogoName className="logo-name" />
+    <LogoTiny className="logo-tiny" />
   </span>
 );
 

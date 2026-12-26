@@ -14,10 +14,12 @@
 | Sample shop opens as the owner only | The product has one kind of user so far | Default |
 | Dark mode | A lighter warm brown page, with a deeper footer | Owner |
 | Footer | A grid like Recall: promises, links, small print, faded name | Owner |
-| Logo wording | 10rota, not Tenrota | Owner |
+| Logo | 10rota, “Ten on the rota”: the 0 is ten people, the coral one is on duty | Owner’s pick |
+| Tiny logo | Below about 24 px the ten join into one ring | Ten dots blur at that size |
+| Landing page sections | Getting started, comparison, pricing, questions | Owner |
+| Paid prices | Shown as “Price coming soon” until they are agreed | Default |
 
 ## Open questions
-- Which logo: options A, B and C are in `brand/options`, drawn by `brand/make.py`. The current T is a placeholder.
 - Does the name in the text also become 10rota, or only the logo?
 - Prices and AI budget.
 - Where the code lives (repository) and where staging runs.

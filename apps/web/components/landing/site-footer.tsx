@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { FREE_POSTS, PLATFORMS, PLATFORM_NAME } from "@tenrota/shared";
 import { SampleButton } from "@/components/app/sample";
+import { LogoName } from "@/components/logo";
 import { Art, Brand, Logo } from "@/components/ui";
 
 const PROMISES = [
@@ -27,22 +28,25 @@ export const SiteFooter = () => (
           <Logo />
           <p>AI staff that make your posts and find people who want to buy, while you stay the boss.</p>
         </div>
-        <nav aria-label="Tenrota">
-          <h2>Tenrota</h2>
+        <nav aria-label="Explore">
+          <h2>Explore</h2>
           <ul>
             <li>
               <a href="#staff">Your staff</a>
             </li>
             <li>
-              <a href="#posts">Posts</a>
+              <a href="#getting-started">Getting started</a>
             </li>
             <li>
-              <a href="#leads">Leads</a>
+              <a href="#pricing">Pricing</a>
+            </li>
+            <li>
+              <a href="#questions">Questions</a>
             </li>
           </ul>
         </nav>
-        <nav aria-label="Get started">
-          <h2>Get started</h2>
+        <nav aria-label="Your account">
+          <h2>Your account</h2>
           <ul>
             <li>
               <Link href="/start">Start free</Link>
@@ -74,6 +78,8 @@ export const SiteFooter = () => (
         <Link href="/terms">Terms and privacy</Link>
       </div>
     </div>
-    <div className="fade-name" />
+    <div className="fade-name">
+      <LogoName />
+    </div>
   </footer>
 );
