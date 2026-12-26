@@ -91,7 +91,7 @@
 /* The dialog itself is clear; the four panels inside blur everything but the button. */
 dialog.tour { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; border: 0; padding: 0; margin: 0; background: none; overflow: hidden; color: var(--ink); }
 dialog.tour::backdrop { background: none; }
-.tour > i { position: absolute; background: rgb(40 14 8 / 0.42); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); }
+.tour > i { position: absolute; background: rgb(40 14 8 / 0.42); backdrop-filter: blur(5px); }
 .tour > b { position: absolute; border-radius: 14px; box-shadow: 0 0 0 3px #fff, 0 0 0 7px rgb(214 63 35 / 0.75); pointer-events: none; }
 .tour-card { position: absolute; display: grid; gap: 10px; padding: 20px; border-radius: 18px; background: var(--card); box-shadow: var(--shade); }
 .tour-card h2:focus { outline: none; }

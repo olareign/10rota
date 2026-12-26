@@ -180,6 +180,7 @@ const flows = [
         return c.left >= 0 && c.right <= innerWidth && c.top >= 0 && c.bottom <= innerHeight && b.width > 20 && b.top > -9 && b.bottom < innerHeight + 9 && apart;
       });
       is(fits, `Walkthrough step ${i + 1} is off the screen or covers its button`);
+      is(await page.evaluate(() => getComputedStyle(document.querySelector(".tour > i")).backdropFilter.includes("blur")), "The walkthrough doesn’t blur the page");
       await shot(page, `tour-phone-${i + 1}`);
       await tap(i === 4 ? "Start" : "Next");
     }

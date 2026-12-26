@@ -24,7 +24,7 @@
 .scene::before, .scene::after { content: ""; position: absolute; z-index: -1; border-radius: 50%; }
 .scene::before { width: 600px; height: 560px; right: -60px; top: -40px; background: radial-gradient(circle at 58% 64%, var(--arc2) 0 30%, transparent 30.4%), linear-gradient(200deg, var(--arc), var(--tint)); }
 .scene::after { width: 520px; height: 420px; left: -70px; bottom: 0; background: linear-gradient(120deg, var(--arc), var(--arc2)); }
-.win { position: absolute; inset: 84px 0 118px 66px; display: grid; grid-template: minmax(0, 1fr) / 64px minmax(0, 1fr); border-radius: 26px; background: var(--glass); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); box-shadow: var(--shade), inset 0 0 0 1.5px var(--edge); transform: rotateY(-9deg) rotateX(5deg) rotateZ(3deg); }
+.win { position: absolute; inset: 84px 0 118px 66px; display: grid; grid-template: minmax(0, 1fr) / 64px minmax(0, 1fr); border-radius: 26px; background: var(--glass); backdrop-filter: blur(22px); box-shadow: var(--shade), inset 0 0 0 1.5px var(--edge); transform: rotateY(-9deg) rotateX(5deg) rotateZ(3deg); }
 .rail { display: flex; flex-direction: column; align-items: center; gap: 24px; padding-top: 22px; color: var(--soft); }
 .rail b { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: var(--p); color: var(--on); }
 .rail svg { width: 21px; }
