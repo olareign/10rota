@@ -45,13 +45,14 @@ export async function startStack({ webPort, apiPort, live = false, keepIn, dbPor
     await db.stop();
   };
   try {
-    const tool = (name) => (live ? ["--import", "tsx", `src/${name}.ts`] : [`dist/${name}.js`]);
-    await once(tool("migrate"), env);
+    if (live) await once(["build.mjs"], env);
+    await once(["dist/migrate.js"], env);
     const run = (cmd, args, cwd, more) => running.push(spawn(cmd, args, { cwd, env: { ...env, ...more }, stdio: log, detached: true }));
-    run("node", [...(live ? ["--watch"] : []), ...tool("main")], api, { NODE_ENV: live ? "development" : "test", PORT: String(apiPort) });
+    if (live) run("node", ["build.mjs", "--watch"], api, {});
+    run("node", [...(live ? ["--watch"] : []), "dist/main.js"], api, { NODE_ENV: live ? "development" : "test", PORT: String(apiPort) });
     run("npx", ["next", live ? "dev" : "start", "-p", String(webPort)], web, { NODE_ENV: live ? "development" : "production" });
     await Promise.all([answers(`${env.API_URL}/health`), answers(`${env.WEB_URL}/terms`, 90)]);
-    return { env, stop, makeAdmin: async (email) => (await once([...tool("make-admin"), email], env)).match(/http\S+/)[0] };
+    return { env, stop, makeAdmin: async (email) => (await once(["dist/make-admin.js", email], env)).match(/http\S+/)[0] };
   } catch (e) {
     await stop();
     throw e;

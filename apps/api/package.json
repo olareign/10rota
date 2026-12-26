@@ -4,11 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node --import tsx src/main.ts",
     "build": "node build.mjs",
     "start": "node dist/main.js",
-    "migrate": "node --import tsx src/migrate.ts",
-    "make-admin": "node --import tsx src/make-admin.ts",
     "test": "vitest run",
     "typecheck": "tsc -p ."
   },
@@ -30,7 +27,6 @@
     "@types/pg": "^8.23.1",
     "embedded-postgres": "18.7.0-beta.19",
     "esbuild": "^0.28.2",
-    "tsx": "^4.23.16",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"
   }
