@@ -1,17 +1,18 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Button, useTalk } from "@/components/ui";
+import { useTalk } from "@/components/ui";
 import { startDemo, useWorkspace } from "@/lib/workspace";
 
 /** One tap into the sample business, as its owner. It never replaces someone's own records without asking. */
-export function SampleButton() {
+export function SampleButton({ className = "b big" }: { className?: string }) {
   const ws = useWorkspace();
   const router = useRouter();
   const { confirm } = useTalk();
   return (
-    <Button
-      className="big"
+    <button
+      type="button"
+      className={className}
       onClick={async () => {
         if (
           ws &&
@@ -28,6 +29,6 @@ export function SampleButton() {
       }}
     >
       Try the sample shop
-    </Button>
+    </button>
   );
 }

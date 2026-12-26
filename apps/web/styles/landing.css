@@ -1,6 +1,6 @@
 /* The landing page, after Pinterest option 5: tilted glass window, soft circles, floating tiles. */
 .lp { overflow-x: clip; }
-.lp > .hero > *, .lp main > *, .lp footer { max-width: 1280px; margin-inline: auto; padding-inline: var(--gutter); }
+.lp > .hero > *, .lp main > * { max-width: 1280px; margin-inline: auto; padding-inline: var(--gutter); }
 .top { position: relative; z-index: 5; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding-block: 20px; }
 .top nav { display: flex; gap: 4px; }
 .top nav a { padding: 11px 14px; border-radius: var(--r-s); text-decoration: none; font-weight: 500; font-size: 16px; }
@@ -110,9 +110,26 @@
 .end .b { background: #fff; color: #23110d; box-shadow: none; }
 .end .b:hover { background: #ffe3da; }
 .end > img { height: 420px; width: 100%; object-fit: cover; object-position: 50% 12%; border-radius: 28px 0 0 0; }
-.lp footer { display: grid; grid-template-columns: auto 1fr auto; gap: 14px 40px; align-items: center; padding-block: 46px; color: var(--soft); font-size: 15px; }
-.lp footer .logo { color: var(--ink); }
-.lp footer p { max-width: 74ch; }
+
+/* Footer: four promises, a grid of links, the small print, then the name fading off the bottom. */
+.lp footer { position: relative; margin-top: -200px; padding-top: 260px; background: var(--deep); color: #dcc5bf; overflow: hidden; }
+.lp main > .end { position: relative; z-index: 1; }
+.foot { max-width: 1280px; margin-inline: auto; padding-inline: var(--gutter); }
+.promises { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px 40px; padding-bottom: 56px; border-bottom: 1px solid #53352e; font-size: 16px; line-height: 1.45; }
+.promises b { display: block; color: #fff; font-weight: 600; font-size: 18px; margin: 12px 0 4px; }
+.foot-grid { display: grid; grid-template-columns: 1.7fr 1fr 1fr 1fr; gap: 44px 40px; padding-block: 60px; }
+.foot-grid .logo { color: #fff; margin-bottom: 16px; }
+.foot-grid > div > p { max-width: 34ch; }
+.foot-grid h2 { font-size: 16px; color: #fff; letter-spacing: 0; margin-bottom: 8px; }
+.foot-grid li > * { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; text-decoration: none; cursor: pointer; }
+.foot-grid li > span { cursor: default; }
+.foot-grid li > :is(a, button):hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+.foot-grid li img { padding: 3px; border-radius: 6px; background: #fff; }
+.small-print { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 28px; padding-block: 20px; border-top: 1px solid #53352e; font-size: 15px; }
+.small-print a { min-height: 44px; display: inline-flex; align-items: center; }
+.small-print p { flex: 1 1 420px; }
+.fade-name::before { content: "Tenrota" / ""; }
+.fade-name { height: clamp(70px, 14vw, 190px); overflow: hidden; text-align: center; font-size: clamp(100px, 22vw, 300px); line-height: 1; font-weight: 700; letter-spacing: -0.05em; color: #fff; opacity: 0.06; user-select: none; }
 
 @media (prefers-reduced-motion: no-preference) {
   .lp { scroll-behavior: smooth; }
@@ -151,6 +168,9 @@
   .first { grid-template-columns: minmax(0, 1fr); gap: 30px; }
   .strip { grid-template-columns: 1fr 1fr; row-gap: 34px; }
   .strip > :nth-child(3) { border: 0; }
+  .promises { grid-template-columns: 1fr 1fr; }
+  .foot-grid { grid-template-columns: repeat(3, 1fr); }
+  .foot-grid > :first-child { grid-column: 1 / -1; }
   .side, .flip-side { gap: 30px; }
   .end { grid-template-columns: 1fr 300px; }
 }
@@ -207,5 +227,8 @@
   .end > div { padding: 36px 24px 26px; }
   .end .b { width: 100%; }
   .end > img { height: 300px; border-radius: 0; }
-  .lp footer { grid-template-columns: minmax(0, 1fr); padding-block: 34px; }
+  .lp footer { margin-top: -160px; padding-top: 210px; }
+  .promises { grid-template-columns: 1fr 1fr; gap: 28px 18px; padding-bottom: 36px; }
+  .foot-grid { grid-template-columns: 1fr 1fr; gap: 32px 18px; padding-block: 38px; }
+  .foot-grid > :first-child { grid-column: 1 / -1; }
 }

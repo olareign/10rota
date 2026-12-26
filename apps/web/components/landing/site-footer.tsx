@@ -1,0 +1,79 @@
+import Link from "next/link";
+import { FREE_POSTS, PLATFORMS, PLATFORM_NAME } from "@tenrota/shared";
+import { SampleButton } from "@/components/app/sample";
+import { Art, Brand, Logo } from "@/components/ui";
+
+const PROMISES = [
+  { icon: "star-48", title: `${FREE_POSTS} posts free`, text: "Try it before you pay. No card." },
+  { icon: "shield-checkmark-48", title: "You approve first", text: "Nothing goes out without your yes." },
+  { icon: "clock-alarm-48", title: "Your hours", text: "Staff work when you say, and pause when you say." },
+  { icon: "bot-sparkle-24", title: "Honest AI", text: "Your staff are AI, and they say so when asked." },
+];
+
+export const SiteFooter = () => (
+  <footer>
+    <div className="foot">
+      <ul className="promises" aria-label="What you can count on">
+        {PROMISES.map((p) => (
+          <li key={p.title} data-rv>
+            <Art name={p.icon} size={36} />
+            <b>{p.title}</b>
+            {p.text}
+          </li>
+        ))}
+      </ul>
+      <div className="foot-grid">
+        <div>
+          <Logo />
+          <p>AI staff that make your posts and find people who want to buy, while you stay the boss.</p>
+        </div>
+        <nav aria-label="Tenrota">
+          <h2>Tenrota</h2>
+          <ul>
+            <li>
+              <a href="#staff">Your staff</a>
+            </li>
+            <li>
+              <a href="#posts">Posts</a>
+            </li>
+            <li>
+              <a href="#leads">Leads</a>
+            </li>
+          </ul>
+        </nav>
+        <nav aria-label="Get started">
+          <h2>Get started</h2>
+          <ul>
+            <li>
+              <Link href="/start">Start free</Link>
+            </li>
+            <li>
+              <SampleButton className="" />
+            </li>
+            <li>
+              <Link href="/app">Your business</Link>
+            </li>
+          </ul>
+        </nav>
+        <div>
+          <h2>Made for</h2>
+          <ul>
+            {PLATFORMS.map((p) => (
+              <li key={p}>
+                <span>
+                  <Brand name={p} size={24} />
+                  {PLATFORM_NAME[p]}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      <div className="small-print">
+        <p>© {new Date().getFullYear()} Tenrota. Names, numbers and messages on this page are examples.</p>
+        <Link href="/terms">Terms and privacy</Link>
+      </div>
+    </div>
+    <div className="fade-name" />
+  </footer>
+);

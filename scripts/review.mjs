@@ -67,7 +67,7 @@ async function open({ size = "desktop", theme = "light", motion = "reduce", ...m
 const shot = (page, name, fullPage = false) => page.screenshot({ path: path.join(OUT, `${name}.jpg`), type: "jpeg", quality: 82, fullPage });
 const sample = async (page) => {
   await page.goto(URL);
-  await page.getByRole("button", { name: "Try the sample shop" }).click();
+  await page.getByRole("button", { name: "Try the sample shop" }).first().click();
   await page.waitForURL("**/app");
   await page.locator("dialog.tour").getByRole("button", { name: "Skip" }).click();
 };
@@ -324,10 +324,10 @@ const flows = [
   }),
 ];
 
-// Six at a time: quick, without crowding the machine.
+// Four at a time. Six was no faster and starved the pictures of time.
 const jobs = [...looks, ...flows];
 await Promise.all(
-  Array.from({ length: 6 }, async () => {
+  Array.from({ length: 4 }, async () => {
     for (let job; (job = jobs.shift()); )
       await job().catch((e) => note("A check could not finish", [String(e.message).slice(0, 400)]));
   }),

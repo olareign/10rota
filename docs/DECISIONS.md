@@ -12,8 +12,11 @@
 | Records in the browser for now | Lets the design be approved before the server is built around it | Default |
 | Email and password are never kept in this preview | There is no account to protect yet | Default |
 | Sample shop opens as the owner only | The product has one kind of user so far | Default |
+| Dark mode | A lighter warm brown page, with a deeper footer | Owner |
+| Footer | A grid like Recall: promises, links, small print, faded name | Owner |
 
 ## Open questions
+- Which logo: options A, B and C are in `brand/options`. The current T is a placeholder.
 - Prices and AI budget.
 - Where the code lives (repository) and where staging runs.
 - Domain and trademark for the name.

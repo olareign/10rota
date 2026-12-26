@@ -2,11 +2,12 @@ import { ArrowRight, Check, Heart, MessageCircle, Send } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { PLATFORMS, PLATFORM_NAME } from "@tenrota/shared";
+import { SiteFooter } from "@/components/landing/site-footer";
 import { Reveal } from "@/components/landing/reveal";
 import { Stage } from "@/components/landing/stage";
 import { TopBar } from "@/components/landing/top-bar";
 import { SampleButton } from "@/components/app/sample";
-import { Art, Brand, Logo } from "@/components/ui";
+import { Art, Brand } from "@/components/ui";
 import "@/styles/landing.css";
 
 const STAFF = [
@@ -125,11 +126,7 @@ export default function Landing() {
           <Image src="/photos/owner.jpg" alt="A business owner celebrating at her laptop" width={800} height={1000} sizes="(max-width: 899px) 90vw, 440px" />
         </section>
       </main>
-      <footer>
-        <Logo />
-        <p>Tenrota staff are AI, and they say so when asked. The names, numbers and messages on this page are examples.</p>
-        <Link href="/terms">Terms and privacy</Link>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }
