@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { goesOutAt, makePost, nextIdea, stockPhotos } from "./content";
 import { answer } from "./helper";
-import { freePostsLeft, talk, type Result } from "./rules";
+import { freePostsLeft, talk, untouched, type Result } from "./rules";
+import { endTags, withTags } from "./tags";
 import { REVIEW_MAX, websiteSchema, type Post, type Words, type Workspace } from "./schema";
 
 /* Writing: what an owner can ask for, what may never be made up, and how the new words go into the records. The words
@@ -34,7 +35,7 @@ export function nextToWrite(ws: Workspace): string | "new" | null {
   if (!ws.writing || ws.demo || ws.stopped || ws.social.paused || !left || !(told || ws.business.goal)) return null;
   const review = ws.posts.filter((p) => p.status === "review").sort((a, b) => a.goesOut.localeCompare(b.goesOut));
   // Our own ready-made words are replaced once the staff know something about the business, and only if nobody has touched them.
-  const ready = review.find((p) => p.by === "ready" && p.version === 1);
+  const ready = review.find((p) => p.by === "ready" && untouched(p));
   if (ready && told) return ready.id;
   return review.length < Math.min(3, left) ? "new" : null;
 }
@@ -55,6 +56,9 @@ export function rewrite(ws: Workspace, id: string, version: number, words: Words
   };
   return { ok: true, said: note, ws: { ...ws, posts: ws.posts.map((p) => (p.id === id ? next : p)) } };
 }
+
+/** A changed post keeps the hashtags it had, so one the owner took off never comes back by itself. */
+export const sameTags = (caption: string, before: string) => withTags(caption, endTags(before));
 
 /** Adds a post to check, on the first day after everything already planned. */
 export function addPost(ws: Workspace, words: Words, now: Date): { ws: Workspace; id: string } | null {
@@ -114,7 +118,7 @@ export const banned = (words: string, never: string) =>
 /* ── The sample shop ─────────────────────────────────────────────────────────────────────────────────────────────── */
 /* Strangers can open as many samples as they like, so nothing there is paid for. These words are ready-made, and they only
    use the facts the sample shop has. */
-const END = "\n\nAda Homes\n#LagosHomes #MadeToOrder";
+const END = "\n\nAda Homes\n#AdaHomes #LagosHomes #MadeToOrder";
 const SAMPLE: Record<Exclude<How, "idea">, { caption: string; note: string }> = {
   shorter: { caption: `A room starts with one good seat.\n\nWant one? Send us a message.${END}`, note: "I cut it down to the one thing that matters." },
   warmer: { caption: `Home is where the day slows down.\n\nEvery seat we make is built to order here in Lagos, for the family who will live with it.\n\nTell us about your room.${END}`, note: "I made it about the family, not the furniture." },
@@ -123,16 +127,16 @@ const SAMPLE: Record<Exclude<How, "idea">, { caption: string; note: string }> = 
 };
 export function sampleChange(ws: Workspace, id: string, version: number, how: How | null, now: Date): Result {
   const post = ws.posts.find((p) => p.id === id);
-  if (how === "idea") return rewrite(ws, id, version, { ...nextIdea(ws.business, post), by: "staff" }, "Here’s a different idea.", now);
+  if (how === "idea") return rewrite(ws, id, version, { ...nextIdea(ws, post), by: "staff" }, "Here’s a different idea.", now);
   const { caption, note } = SAMPLE[how ?? "warmer"];
-  const words: Words = { topic: post?.topic ?? "", image: post?.image ?? "", imageAlt: post?.imageAlt ?? "", why: post?.why ?? "", by: "staff", left: null, caption };
+  const words: Words = { topic: post?.topic ?? "", image: post?.image ?? "", imageAlt: post?.imageAlt ?? "", why: post?.why ?? "", by: "staff", left: null, caption: sameTags(caption, post?.caption ?? "") };
   return rewrite(ws, id, version, words, how ? note : "This is the sample shop, so I used ready-made words. In your own shop I follow what you type.", now);
 }
 export function sampleChat(ws: Workspace, text: string, now: Date): Workspace {
   if (!/\b(post|write|make|create|another)\b/i.test(text) || /without me|by itself|ready|waiting/i.test(text)) return talk(ws, text, { text: answer(ws, text, now) });
   const used = new Set(ws.posts.map((p) => p.topic));
-  let idea = nextIdea(ws.business);
-  for (let i = 0; i < 6 && used.has(idea.topic); i++) idea = nextIdea(ws.business, idea);
+  let idea = nextIdea(ws);
+  for (let i = 0; i < 6 && used.has(idea.topic); i++) idea = nextIdea(ws, idea);
   const words: Words = /deliver/i.test(text)
     ? { ...idea, topic: "Free delivery in Lagos", caption: `Choose it. We make it. We bring it to your door.\n\nDelivery within Lagos is free, and orders take three weeks.\n\nWhere would yours go?${END}`, why: "People ask about delivery before they buy.", by: "staff" }
     : { ...idea, by: "staff" };

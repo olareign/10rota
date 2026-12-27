@@ -118,7 +118,7 @@ export class Writer implements OnModuleDestroy {
         const said = `${asked.text}\n${post!.caption}`;
         const { answer: d, cost } = await claude.ask(use.model, { system, content: text(askChange(ws, post!, asked.how, asked.text)), shape: changeShape, effort: "medium", check: (d) => problems(ws, d.caption, said) });
         const note = d.note.trim().slice(0, 200) || "I changed it the way you asked.";
-        return { cost, answer: (now) => need(rewrite(now, asked.id, asked.version, toWords(ws, d, post), note, new Date()), { target: asked.id }) };
+        return { cost, answer: (now) => need(rewrite(now, asked.id, asked.version, toWords(ws, d, post, asked.how, asked.text), note, new Date()), { target: asked.id }) };
       }
       case "next": {
         const due = nextToWrite(ws);

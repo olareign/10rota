@@ -3,7 +3,7 @@
 ## Built, waiting for the owner's review
 - [x] Asking for a change to a post, and putting it back (`components/app/post.tsx`, `apps/api/src/writing.ts`)
 - [x] Posts written from what the business told us, up to three waiting at a time (`nextToWrite` in `packages/shared/src/write.ts`)
-- [x] What the staff know: website, facts, photos, how it sounds, words never to use (`components/app/knows.tsx`)
+- [x] What the staff know: website, facts, photos, how it sounds, words never to use, hashtags (`components/app/knows.tsx`)
 - [x] Asking for a post in the chat, and free questions (`app/app/ask`)
 - [x] Admin, Writing: on or off, quality, monthly limit, asks a day, cost by business (`app/admin/writing`, `apps/api/src/budget.ts`)
 

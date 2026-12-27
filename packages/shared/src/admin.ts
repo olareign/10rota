@@ -96,6 +96,7 @@ export const DID: Record<Action["type"], string> = {
   "facts.add": "Added facts about their business",
   "facts.remove": "Removed a fact",
   voice: "Chose how they sound",
+  tags: "Changed their hashtags",
   "account.set": "Connected or disconnected an account",
   "sales.wait": "Joined the waiting list for the sales manager",
   "tour.seen": "",

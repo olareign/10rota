@@ -1,4 +1,5 @@
 import { FREE_POSTS, LOOKS, LOOK_NAME, type Goal, type Kind, type Lead, type Post, type Words, type Workspace } from "./schema";
+import { savedTags, withOurs } from "./tags";
 
 /* Starter ideas for each kind of business. Every new business opens to these, so nobody waits. The staff write their own
    once they know something (write.ts). The words here never claim a price, a discount or a promise the owner hasn't made. */
@@ -266,11 +267,14 @@ function ideasFor({ kind, name, goal }: Pick<Business, "kind" | "name" | "goal">
   });
 }
 
+/** The same ideas, ending with the business's own hashtags. */
+const tagged = (business: Pick<Business, "kind" | "name" | "goal">, tags: readonly string[]) => ideasFor(business).map((i) => ({ ...i, caption: withOurs(i.caption, tags, business.name) }));
+
 /** Pictures that suit a kind of business, for one that hasn't added its own. */
 export const stockPhotos = (kind: Kind) => ideasFor({ kind, name: "", goal: null }).map((i) => ({ src: i.image, about: i.imageAlt }));
 
-export function nextIdea(business: Business, after?: Pick<Post, "topic">): Words {
-  const ideas = ideasFor(business);
+export function nextIdea(ws: Pick<Workspace, "business" | "knows">, after?: Pick<Post, "topic">): Words {
+  const ideas = tagged(ws.business, savedTags(ws));
   const at = after ? ideas.findIndex((i) => i.topic === after.topic) : -1;
   return { ...ideas[(at + 1) % ideas.length]!, ...PLAIN };
 }
@@ -302,14 +306,15 @@ export const makePost = (id: string, idea: Idea & Partial<Words>, now: Date, day
 export const FIRST_HOURS: Workspace["social"]["hours"] = { days: [1, 2, 3, 4, 5], start: "09:00", end: "17:00" };
 
 /** Three finished posts: one for today and two to follow. */
-export const firstPosts = (business: Pick<Business, "kind" | "name" | "goal">, now: Date) =>
-  ideasFor(business)
+export const firstPosts = (business: Pick<Business, "kind" | "name" | "goal">, now: Date, tags: readonly string[]) =>
+  tagged(business, tags)
     .slice(0, 3)
     .map((idea, i) => makePost(`p${i + 1}`, idea, now, i));
 
 /** A new business opens to three finished posts, made again once the owner has introduced it. */
 export function newWorkspace({ name, kind = "other", goal = null }: { name: string; kind?: Kind; goal?: Goal | null }, now: Date, freePosts = FREE_POSTS): Workspace {
   const business: Business = { name, kind, goal, about: "", website: "" };
+  const knows: Workspace["knows"] = { tone: "friendly", never: "", facts: [], tags: null };
   return {
     v: 1,
     demo: false,
@@ -321,10 +326,10 @@ export function newWorkspace({ name, kind = "other", goal = null }: { name: stri
     accounts: { instagram: "off", facebook: "off", tiktok: "off" },
     salesWaiting: false,
     tourSeen: false,
-    knows: { tone: "friendly", never: "", facts: [] },
+    knows,
     photos: [],
     writing: false,
-    posts: firstPosts(business, now),
+    posts: firstPosts(business, now, savedTags({ business, knows })),
     leads: [],
     chat: [],
   };
@@ -335,7 +340,8 @@ const hours = (now: Date, h: number) => new Date(now.getTime() + h * 3_600_000).
 /** The sample business. People and messages are made up. It shows every status, so every screen can be tried. */
 export function demoWorkspace(now: Date): Workspace {
   const b: Business = { name: "Ada Homes", kind: "furniture", goal: "sell", about: "We make sofas, chairs and tables to order in Lagos, for families furnishing a new home.", website: "https://adahomes.example" };
-  const f = ideasFor(b);
+  const tags = ["AdaHomes", "LagosHomes", "MadeToOrder"];
+  const f = tagged(b, tags);
   const past = (id: string, idea: Idea, days: number, more: Partial<Post>) => {
     const p = makePost(id, idea, now, 0, more);
     const out = new Date(now.getTime() - days * DAY);
@@ -370,6 +376,7 @@ export function demoWorkspace(now: Date): Workspace {
       tone: "friendly",
       never: "cheap, best in Nigeria",
       facts: ["Every chair and sofa is made to order in Lagos", "Delivery is free within Lagos", "Sofas start from ₦450,000", "Orders take three weeks", "We are closed on Sundays"].map((text, i) => ({ id: `f${i + 1}`, text })),
+      tags,
     },
     photos: f.map((i, n) => ({ id: `s${n + 1}`, src: i.image, about: i.imageAlt })),
     writing: true,
@@ -380,7 +387,7 @@ export function demoWorkspace(now: Date): Workspace {
         "d3",
         {
           topic: "Weekend sofa sale",
-          caption: "Your new sofa just got easier to bring home.\n\nTake 10% off every sofa until Sunday. Each one is made to order here in Lagos, and delivery within the city is free.\n\nWant one? Send us a message.\n\nAda Homes\n#SofaSale #LagosHomes",
+          caption: "Your new sofa just got easier to bring home.\n\nTake 10% off every sofa until Sunday. Each one is made to order here in Lagos, and delivery within the city is free.\n\nWant one? Send us a message.\n\nAda Homes\n#AdaHomes #LagosHomes #MadeToOrder #SofaSale",
           image: f[2]!.image,
           imageAlt: f[2]!.imageAlt,
           why: "You asked for a post about your sale.",

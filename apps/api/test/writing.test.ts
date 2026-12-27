@@ -36,7 +36,7 @@ describe("asking for a change", () => {
     const r = await s.write(token, ask());
     expect(r).toMatchObject({ status: 200, body: { said: "I made it shorter." } });
     const post = r.body.ws.posts[0];
-    expect(post).toMatchObject({ caption: POST.caption, by: "staff", version: 2, status: "review", image: old.image, left: { what: "the price" }, change: { note: "I made it shorter.", from: { caption: old.caption } } });
+    expect(post).toMatchObject({ caption: `${POST.caption}\n\n#BolaChairs #HomeStyle #Interiors #Furniture`, by: "staff", version: 2, status: "review", image: old.image, left: { what: "the price" }, change: { note: "I made it shorter.", from: { caption: old.caption } } });
     // 1,000 in at $4 a million and 500 out at $20 a million.
     expect(await uses()).toEqual([{ kind: "change", status: "done", cost: 14_000, posts: 0, problem: null }]);
     const back = await s.act(token, { type: "post.back", id: "p1" });
@@ -63,7 +63,7 @@ describe("asking for a change", () => {
     await s.act(token, { type: "voice", tone: "playful", never: "cheap, best in Nigeria" });
     s.claude.answers = [changed({ caption: "Now ₦70,000 with 10% off and free delivery!" }), changed({ caption: "Chairs for ₦85k." })];
     const good = await s.write(token, ask());
-    expect(good.body.ws.posts[0].caption).toBe("Chairs for ₦85k.");
+    expect(good.body.ws.posts[0].caption).toBe("Chairs for ₦85k.\n\n#BolaChairs #HomeStyle #Interiors #Furniture");
     expect(s.claude.asked).toHaveLength(2);
     expect(JSON.stringify(s.claude.asked[1])).toMatch(/never told you this: ₦70,000; 10%; free delivery/);
     // Both tries are paid for.
@@ -73,6 +73,30 @@ describe("asking for a change", () => {
     const bad = await s.write(token, ask("p2"));
     expect(bad).toMatchObject({ status: 502, body: { error: "I couldn’t write that just now. Your post hasn’t changed." } });
     expect((await s.open(token)).posts[1]!.version).toBe(1);
+  });
+
+  it("puts the saved hashtags on, and leaves them off when the owner took them off", async () => {
+    const token = await shop();
+    const saved = await s.act(token, { type: "tags", tags: "#BolaChairs, lagos MadeToOrder" });
+    expect(saved.body.ws.posts[0].caption).toMatch(/\n#BolaChairs #lagos #MadeToOrder #HomeStyle #Interiors$/);
+    expect((await s.open(token)).knows.tags).toEqual(["BolaChairs", "lagos", "MadeToOrder"]);
+    expect(await s.act(token, { type: "tags", tags: "one two three four five six" })).toMatchObject({ status: 422 });
+
+    // A new idea gets them, with what the writer added after them.
+    s.claude.answers = [changed({ caption: "A new idea.\n\nBola Chairs\n#Cosy #Lagos" })];
+    let post = (await s.write(token, ask("p1", { version: 2, how: "idea" }))).body.ws.posts[0];
+    expect(post.caption).toBe("A new idea.\n\nBola Chairs\n#BolaChairs #lagos #MadeToOrder #Cosy");
+    expect(s.claude.asked[0].system).toContain("#BolaChairs #lagos #MadeToOrder are added for you");
+
+    // Taken off by hand, they stay off when another change is asked for.
+    await s.act(token, { type: "post.edit", id: "p1", caption: "No tags here." });
+    s.claude.answers = [changed({ caption: "Shorter.\n#Cosy" })];
+    post = (await s.write(token, ask("p1", { version: 4 }))).body.ws.posts[0];
+    expect(post.caption).toBe("Shorter.");
+    // Unless hashtags are what they asked about.
+    s.claude.answers = [changed({ caption: "Shorter.\n#Cosy" })];
+    post = (await s.write(token, ask("p1", { version: 5, how: null, text: "add a hashtag about comfort" }))).body.ws.posts[0];
+    expect(post.caption).toBe("Shorter.\n#Cosy");
   });
 
   it("uses what the owner says now, even if it isn’t a saved fact", async () => {
@@ -227,7 +251,7 @@ describe("chat", () => {
     expect(ws.chat).toMatchObject([{ from: "you", text: "What’s ready?" }, { from: "staff", text: "You have 3 posts waiting.", post: null, picks: ["Make a new post"] }]);
     s.claude.answers = [{ json: { reply: "Done.", post: { ...POST, caption: "10% off all sofas until Sunday.", picture: 1 }, picks: [] } }];
     ws = (await s.write(token, { type: "chat", text: "Post about our sale, 10% off all sofas until Sunday" })).body.ws;
-    expect(ws.posts.at(-1)).toMatchObject({ id: "p4", status: "review", caption: "10% off all sofas until Sunday." });
+    expect(ws.posts.at(-1)).toMatchObject({ id: "p4", status: "review", caption: "10% off all sofas until Sunday.\n\n#BolaChairs" });
     expect(ws.chat.at(-1).post).toBe("p4");
     expect((await s.open(token)).chat.at(-1)!.post).toBe("p4");
     expect(await uses()).toMatchObject([{ posts: 0 }, { posts: 1 }]);
@@ -245,7 +269,7 @@ describe("chat", () => {
     expect((await s.write(token, { type: "chat", text: "Make a post" })).status).toBe(502);
     s.claude.answers = [{ json: { reply: "Should I offer 20% off?", post: null, picks: [] } }, offer];
     await s.write(token, { type: "chat", text: "Any ideas?" });
-    expect((await s.write(token, { type: "chat", text: "Yes" })).body.ws.posts.at(-1).caption).toBe("Everything 20% off.");
+    expect((await s.write(token, { type: "chat", text: "Yes" })).body.ws.posts.at(-1).caption).toBe("Everything 20% off.\n\n#BolaChairs");
   });
   it("refuses an empty or endless message without asking", async () => {
     const token = await shop();

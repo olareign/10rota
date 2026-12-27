@@ -22,6 +22,7 @@ import {
 } from "./schema";
 import { answer } from "./helper";
 import { firstPosts, nextIdea } from "./content";
+import { readTags, retag, savedTags, tagsSchema } from "./tags";
 
 /* What may happen to a workspace. The server calls `act` inside its transaction, and the screens use the same
    checks, so a rule is written, tested and changed once. */
@@ -48,6 +49,7 @@ export const actionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("facts.add"), facts: z.array(z.string().max(400)).min(1).max(FACTS_MAX) }),
   z.object({ type: z.literal("facts.remove"), id }),
   z.object({ type: z.literal("voice"), tone: z.string().max(40), never: z.string().max(400) }),
+  z.object({ type: z.literal("tags"), tags: z.string().max(400) }),
   z.object({ type: z.literal("account.set"), platform: z.enum(PLATFORMS), on: z.boolean() }),
   z.object({ type: z.literal("sales.wait") }),
   z.object({ type: z.literal("tour.seen") }),
@@ -93,6 +95,9 @@ export const setupLeft = (ws: Workspace) => [
   { id: "hours", label: "Choose working hours", done: ws.social.hoursSet },
   { id: "accounts", label: "Connect an account", done: Object.values(ws.accounts).includes("on") },
 ];
+
+/** Nobody has worked on this post yet. New hashtags alone don't count, so its version can be higher than 1. */
+export const untouched = (p: Post) => p.history.length === 1;
 
 /** Adds a question and its answer to the chat. */
 export function talk(ws: Workspace, asked: string, { text, post = null, picks = [] }: { text: string; post?: string | null; picks?: string[] }): Workspace {
@@ -150,7 +155,7 @@ export function act(ws: Workspace, a: Action, now: Date): Result {
         a.id,
         (p) =>
           p.status === "review"
-            ? { ...nextIdea(ws.business, p), version: p.version + 1, approvedVersion: null, change: null }
+            ? { ...nextIdea(ws, p), version: p.version + 1, approvedVersion: null, change: null }
             : "Only a post in review can be replaced.",
         "You asked for another",
         "Here’s another one.",
@@ -211,8 +216,8 @@ export function act(ws: Workspace, a: Action, now: Date): Result {
     case "business.intro": {
       const business = { ...ws.business, name: a.name, kind: a.kind, goal: a.goal };
       // Posts nobody has touched yet are made again to fit. Anything the owner has worked on is left alone.
-      const untouched = ws.posts.every((p) => p.status === "review" && p.version === 1);
-      return { ok: true, said: "Saved.", ws: { ...ws, business, posts: untouched ? firstPosts(business, now) : ws.posts } };
+      const fresh = ws.posts.every((p) => p.status === "review" && untouched(p));
+      return { ok: true, said: "Saved.", ws: { ...ws, business, posts: fresh ? firstPosts(business, now, savedTags({ ...ws, business })) : ws.posts } };
     }
     case "business.about": {
       const found = aboutSchema.safeParse(a);
@@ -245,6 +250,18 @@ export function act(ws: Workspace, a: Action, now: Date): Result {
       const voice = voiceSchema.safeParse(a);
       if (!voice.success) return no(voice.error.issues[0]?.message ?? "Check what you wrote.");
       return { ok: true, said: "Saved.", ws: { ...ws, knows: { ...ws.knows, ...voice.data } } };
+    }
+    case "tags": {
+      const found = tagsSchema.safeParse(a);
+      if (!found.success) return no(found.error.issues[0]?.message ?? "Check your hashtags.");
+      const tags = readTags(found.data.tags);
+      const old = savedTags(ws);
+      // Posts still waiting to be checked get them too. Anything approved stays exactly as the owner approved it.
+      const posts = ws.posts.map((p) => {
+        const caption = p.status === "review" ? retag(p.caption, old, tags, ws.business.name) : p.caption;
+        return caption === p.caption ? p : { ...p, caption, version: p.version + 1, approvedVersion: null };
+      });
+      return { ok: true, said: "Hashtags saved.", ws: { ...ws, posts, knows: { ...ws.knows, tags } } };
     }
     case "account.set":
       return {

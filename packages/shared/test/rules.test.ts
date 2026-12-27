@@ -84,7 +84,7 @@ describe("changing a post", () => {
       const next = run(ws, { type: "post.another", id: "p1" });
       expect(post(next).topic).not.toBe(post(ws).topic);
       expect(post(next).version).toBe(2);
-      expect(nextIdea(ws.business).caption).toContain("Shop");
+      expect(nextIdea(ws).caption).toContain("Shop");
     }
   });
 });

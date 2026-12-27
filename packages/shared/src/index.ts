@@ -1,4 +1,5 @@
 export * from "./schema";
+export * from "./tags";
 export * from "./format";
 export * from "./rules";
 export * from "./content";

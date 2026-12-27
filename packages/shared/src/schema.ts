@@ -212,8 +212,11 @@ export const workspaceSchema = z.object({
   tourSeen: z.boolean(),
   /** What the staff may use when they write. */
   knows: z
-    .object({ tone: z.enum(TONES).default("friendly"), never: z.string().default(""), facts: z.array(z.object({ id: z.string(), text: z.string() })).default([]) })
-    .default({ tone: "friendly", never: "", facts: [] }),
+    .object({ tone: z.enum(TONES).default("friendly"), never: z.string().default(""), facts: z.array(z.object({ id: z.string(), text: z.string() })).default([]),
+      /** Hashtags for every new post, without "#". null until the owner chooses, and then the business name is used. */
+      tags: z.array(z.string()).nullable().default(null),
+    })
+    .default({ tone: "friendly", never: "", facts: [], tags: null }),
   /** `about` says what is in the photo. Empty until someone has looked at it. */
   photos: z.array(z.object({ id: z.string(), src: z.string(), about: z.string() })).default([]),
   /** Whether the staff can write right now. Worked out by the server, never saved. */

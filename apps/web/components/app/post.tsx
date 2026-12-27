@@ -1,7 +1,7 @@
 "use client";
 
-import { CAPTION_MAX, HOWS, HOW_NAME, captionSchema, type How, type Post, type Workspace } from "@10rota/shared";
-import { Check, Copy, Download, MessageCircle, Pencil, RefreshCw, RotateCcw, Send, SkipForward } from "lucide-react";
+import { CAPTION_MAX, HOWS, HOW_NAME, captionSchema, savedTags, tagsIn, withOurs, type How, type Post, type Workspace } from "@10rota/shared";
+import { Check, Copy, Download, Hash, MessageCircle, Pencil, RefreshCw, RotateCcw, Send, SkipForward } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { Brand, Button, Shot, TextArea, useTalk } from "@/components/ui";
@@ -23,6 +23,7 @@ export function PostCard({ post, business, staff }: { post: Post; business: Work
     setTelling("no");
     if (!got.ok) setTrouble(got.error);
   };
+  const ours = savedTags(ws);
   const run = useDo();
   const { confirm, toast } = useTalk();
   const [draft, setDraft] = useState<string | null>(null);
@@ -79,12 +80,20 @@ export function PostCard({ post, business, staff }: { post: Post; business: Work
       ) : telling === "yes" ? (
         <Tell staff={staff} onAsk={ask} onCancel={() => setTelling("no")} />
       ) : draft !== null ? (
-        <div className="acts pair">
-          <Button onClick={() => setDraft(null)}>Cancel</Button>
-          <Button look="go" onClick={save}>
-            Save
-          </Button>
-        </div>
+        <>
+          {ours.some((t) => !tagsIn(draft).some((d) => d.toLowerCase() === t.toLowerCase())) && (
+            <Button look="bare" className="start" onClick={() => setDraft(withOurs(draft, ours, business.name))}>
+              <Hash />
+              Add my hashtags
+            </Button>
+          )}
+          <div className="acts pair">
+            <Button onClick={() => setDraft(null)}>Cancel</Button>
+            <Button look="go" onClick={save}>
+              Save
+            </Button>
+          </div>
+        </>
       ) : (
         <>
           {trouble ? (

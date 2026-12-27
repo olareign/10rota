@@ -1,6 +1,6 @@
 "use client";
 
-import { FACTS_MAX, PHOTOS_MAX, TONES, TONE_NAME, factSchema, voiceSchema, websiteSchema, type Tone, type Workspace } from "@10rota/shared";
+import { FACTS_MAX, PHOTOS_MAX, TONES, TONE_NAME, factSchema, savedTags, showTags, tagsSchema, voiceSchema, websiteSchema, type Tone, type Workspace } from "@10rota/shared";
 import { Plus, X } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { Button, Input, Picks, Shot, useTalk } from "@/components/ui";
@@ -27,6 +27,7 @@ export function Knows({ ws }: { ws: Workspace }) {
       <div className="stack soft">
         <Photos ws={ws} />
         <Voice key={ws.knows.tone + ws.knows.never} tone={ws.knows.tone} never={ws.knows.never} staff={ws.social.name} />
+        <Tags key={showTags(savedTags(ws))} first={showTags(savedTags(ws))} />
       </div>
     </div>
   );
@@ -289,6 +290,26 @@ function Voice({ tone, never, staff }: { tone: Tone; never: string; staff: strin
       {f.problem && <Problem>{f.problem}</Problem>}
       <Picks label="How should you sound?" options={TONE_CHOICES} value={[f.form.tone]} error={f.errors.tone} onChange={([t]) => t && f.set("tone", t)} />
       <Input label="Never say" placeholder="cheap, best in town" maxLength={200} hint={`Words ${staff} won’t use. Put a comma between them.`} {...f.text("never")} />
+      <Button type="submit" look="go" busy={f.busy}>
+        Save
+      </Button>
+    </form>
+  );
+}
+
+function Tags({ first }: { first: string }) {
+  const { send } = useHere();
+  const { toast } = useTalk();
+  const f = useForm(tagsSchema, { tags: first }, async (tags) => {
+    const got = await send({ type: "tags", ...tags });
+    if (!got.ok) return { ...got, status: 400 };
+    toast(got.said);
+    return { ok: true, data: null };
+  });
+  return (
+    <form className="card stack" id="hashtags" {...f.props}>
+      {f.problem && <Problem>{f.problem}</Problem>}
+      <Input label="Your hashtags" placeholder="#YourBusiness #Lagos" autoCapitalize="none" maxLength={200} hint="Up to 5. They go on every new post, and on the ones waiting for you." {...f.text("tags")} />
       <Button type="submit" look="go" busy={f.busy}>
         Save
       </Button>

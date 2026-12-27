@@ -52,6 +52,7 @@
 | Dates for owners | "Tomorrow, 5 PM", "Tuesday, 5 PM", "Tue 22 Dec, 5 PM". Admin records keep the full date with the time zone | People don't say minutes, years and time zones |
 | Chat window | The staff member's face opens the same chat on every page, beside Ask in the menu. Phones use Ask in the bottom bar | Asked for. On a phone the face covered buttons |
 | Dropdowns | One rule in `ui.css`: arrow 16 px from the edge. Our own list with a mouse, the phone's own picker by touch | Asked for |
+| Saved hashtags | On the end of every new post, up to 5, starting with the business name. The writer adds at most 2 more. Saving new ones changes posts waiting to be checked, never approved ones. Any post can still be edited | Asked for, to save time. Instagram and TikTok are reported to stop at 5 |
 
 ## Open questions
 - Prices and AI budget.
