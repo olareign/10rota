@@ -24,6 +24,7 @@ import {
   type WritingRow,
 } from "@10rota/shared";
 import { z } from "zod";
+import { LOOK_COUNT } from "./accounts-look";
 import { Auth, passwordLink } from "./auth";
 import { Budget, SINCE, SPENT } from "./budget";
 import { CONFIG, type Config } from "./config";
@@ -38,7 +39,8 @@ const ROW = `b.id, b.name, b.kind, u.name as person, u.email, u.verified_at is n
   b.stopped_at is not null as stopped, b.removed_at is not null as removed, b.free_posts as "freePosts", ${USED} as approved,
   (select count(*)::int from posts p where p.business_id = b.id) as posts,
   (select count(*)::int from leads l where l.business_id = b.id) as leads,
-  b.sales_waiting_at as "waitingSince", b.sales_contacted_at is not null as contacted, u.forgot_at is not null as "forgotPassword"`;
+  b.sales_waiting_at as "waitingSince", b.sales_contacted_at is not null as contacted, u.forgot_at is not null as "forgotPassword",
+  array(select c.platform from connections c where c.business_id = b.id and c.status = 'on' order by c.platform) as accounts`;
 const HERE = "b.removed_at is null";
 const ONLY: Record<BusinessFilter, string> = {
   all: HERE,
@@ -57,8 +59,12 @@ const WRITING_SORT = { spent: "spent desc", posts: "posts desc", name: "lower(na
 const HISTORY = `h.id::text, h.at, u.email as who, b.name as business, h.text
   from admin_history h join users u on u.id = h.admin_id left join businesses b on b.id = h.business_id`;
 /** Someone searching for "50%" means those characters, not "50 and anything". */
-const like = (text: string) => `%${text.replace(/[\\%_]/g, "\\$&")}%`;
-const paged = <T>(items: T[], total: number, page: number): Page<T> => ({ items, total, page, pageSize: ADMIN_PAGE, totalPages: Math.max(1, Math.ceil(total / ADMIN_PAGE)) });
+export const like = (text: string) => `%${text.replace(/[\\%_]/g, "\\$&")}%`;
+export const paged = <T>(items: T[], total: number, page: number): Page<T> => ({ items, total, page, pageSize: ADMIN_PAGE, totalPages: Math.max(1, Math.ceil(total / ADMIN_PAGE)) });
+
+/** Every change an admin makes is written down with it, in the same transaction. */
+export const note = (tx: Tx, admin: Person, businessId: string | null, text: string) =>
+  tx.query("insert into admin_history (admin_id, business_id, text) values ($1, $2, $3)", [admin.id, businessId, text]);
 
 @Injectable()
 export class Admin {
@@ -79,12 +85,13 @@ export class Admin {
          count(*) filter (where ${ONLY.password})::int as password,
          count(*) filter (where ${ONLY.used_up})::int as used_up,
          count(*) filter (where ${ONLY.emails})::int as emails,
+         (${LOOK_COUNT}) as accounts,
          (select count(*)::int from uses where status = 'failed' and kind <> 'photo' and at > now() - interval '1 day') as unwritten,
          (select count(*)::int from businesses d where d.demo and d.created_at > now() - interval '1 day') as "samplesToday"
        ${FROM}`,
     );
-    const { waiting, password, used_up, emails, unwritten, ...rest } = rows[0];
-    return { ...rest, emailsOn: !!this.config.RESEND_API_KEY, writing: await this.budget.state(), attention: { unwritten, waiting, password, used_up, emails } };
+    const { accounts, waiting, password, used_up, emails, unwritten, ...rest } = rows[0];
+    return { ...rest, emailsOn: !!this.config.RESEND_API_KEY, writing: await this.budget.state(), attention: { accounts, unwritten, waiting, password, used_up, emails } };
   }
 
   async businesses(input: unknown): Promise<Page<BusinessRow>> {
@@ -122,7 +129,7 @@ export class Admin {
       if (b.removed_at) throw new No(409, "This business has been removed.");
       const set = (sql: string, ...more: unknown[]) => tx.query(`update businesses set rev = rev + 1, ${sql} where id = $1`, [id, ...more]);
       const done = async (text: string, said: string) => {
-        await this.note(tx, admin, id, text);
+        await note(tx, admin, id, text);
         return { said };
       };
       switch (action.type) {
@@ -152,6 +159,8 @@ export class Admin {
           await set("removed_at = now()");
           await tx.query("update users set removed_at = now() where id = $1", [b.user_id]);
           await tx.query("delete from sessions where user_id = $1", [b.user_id]);
+          // Nothing of theirs can be posted again, so their accounts' keys are not kept.
+          await tx.query("delete from connections where business_id = $1", [id]);
           return done("Removed the business", "Business removed.");
       }
     });
@@ -163,7 +172,7 @@ export class Admin {
       const { rows } = await tx.query<{ id: string; verified: boolean }>(`select u.id, u.verified_at is not null as verified ${FROM} and b.id = $1 and ${HERE}`, [id]);
       if (!rows[0]) throw new No(404, "This business isn’t here.");
       if (rows[0].verified) throw new No(409, "Their email is already confirmed.");
-      await this.note(tx, admin, id, "Sent a new code to confirm their email");
+      await note(tx, admin, id, "Sent a new code to confirm their email");
       return rows[0];
     });
     await this.auth.sendCode(user.id);
@@ -191,8 +200,8 @@ export class Admin {
     return this.db.system(async (tx) => {
       const old = (await tx.query("select * from settings for update")).rows[0];
       await tx.query("update settings set free_posts = $1, sign_ups_open = $2", [next.freePosts, next.signUpsOpen]);
-      if (old.free_posts !== next.freePosts) await this.note(tx, admin, null, `Changed free posts for new businesses from ${old.free_posts} to ${next.freePosts}`);
-      if (old.sign_ups_open !== next.signUpsOpen) await this.note(tx, admin, null, next.signUpsOpen ? "Opened sign-ups" : "Closed sign-ups");
+      if (old.free_posts !== next.freePosts) await note(tx, admin, null, `Changed free posts for new businesses from ${old.free_posts} to ${next.freePosts}`);
+      if (old.sign_ups_open !== next.signUpsOpen) await note(tx, admin, null, next.signUpsOpen ? "Opened sign-ups" : "Closed sign-ups");
       return { said: "Settings saved." };
     });
   }
@@ -222,16 +231,12 @@ export class Admin {
     return this.db.system(async (tx) => {
       const old = (await tx.query("select * from settings for update")).rows[0];
       await tx.query("update settings set writing_on = $1, writing_quality = $2, writing_cents = $3, asks_a_day = $4", [next.on, next.quality, cents, next.asksADay]);
-      if (old.writing_on !== next.on) await this.note(tx, admin, null, next.on ? "Switched writing on" : "Switched writing off");
-      if (old.writing_quality !== next.quality) await this.note(tx, admin, null, `Changed writing quality from ${QUALITY[old.writing_quality as Writing["quality"]].name} to ${QUALITY[next.quality].name}`);
-      if (old.writing_cents !== cents) await this.note(tx, admin, null, `Changed the most to spend a month from ${money(old.writing_cents)} to ${money(cents)}`);
-      if (old.asks_a_day !== next.asksADay) await this.note(tx, admin, null, `Changed asks a day from ${old.asks_a_day} to ${next.asksADay}`);
+      if (old.writing_on !== next.on) await note(tx, admin, null, next.on ? "Switched writing on" : "Switched writing off");
+      if (old.writing_quality !== next.quality) await note(tx, admin, null, `Changed writing quality from ${QUALITY[old.writing_quality as Writing["quality"]].name} to ${QUALITY[next.quality].name}`);
+      if (old.writing_cents !== cents) await note(tx, admin, null, `Changed the most to spend a month from ${money(old.writing_cents)} to ${money(cents)}`);
+      if (old.asks_a_day !== next.asksADay) await note(tx, admin, null, `Changed asks a day from ${old.asks_a_day} to ${next.asksADay}`);
       return { said: "Saved." };
     });
-  }
-
-  private note(tx: Tx, admin: Person, businessId: string | null, text: string) {
-    return tx.query("insert into admin_history (admin_id, business_id, text) values ($1, $2, $3)", [admin.id, businessId, text]);
   }
 }
 

@@ -30,5 +30,20 @@ services:
         sync: false
       - key: ANTHROPIC_API_KEY # lets the staff write. Without it, posts come from ready-made ideas
         sync: false
+      # Both of a platform's keys let owners connect it. Without them it says "opens soon".
+      - key: INSTAGRAM_ID
+        sync: false
+      - key: INSTAGRAM_SECRET
+        sync: false
+      - key: FACEBOOK_ID
+        sync: false
+      - key: FACEBOOK_SECRET
+        sync: false
+      - key: TIKTOK_KEY
+        sync: false
+      - key: TIKTOK_SECRET
+        sync: false
+      - key: TOKENS_KEY # openssl rand -hex 32. Needed with any of the six above. Changing it signs every account out
+        sync: false
       - key: WEB_KEY # the same value as the website's
         sync: false

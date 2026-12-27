@@ -179,7 +179,7 @@
 .profile > span > span:last-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
 .accounts li { display: flex; align-items: center; gap: 14px; padding: 12px 0; }
 .accounts li + li { border-top: 1px solid var(--line); }
-.accounts .b { margin-left: auto; }
+.accounts .b { margin-left: auto; flex: none; white-space: nowrap; }
 .accounts .on { color: var(--good); }
 .accounts .expired { color: var(--bad); }
 .log { display: grid; gap: 14px; margin-top: 14px; }
@@ -417,4 +417,67 @@ dialog.tour::backdrop { background: none; }
   .card > .look-form > * { grid-column: 2; }
   .card > .look-form > .look-now { grid-area: 1 / 1 / 4 / 2; flex-direction: column; align-items: start; }
   .card > .look-form .looks { grid-template-columns: repeat(8, 1fr); max-width: none; }
+}
+
+/* Accounts, and where a post goes. */
+.foot { margin-top: 12px; }
+.accounts + .note { margin-top: 6px; }
+.accounts small { overflow-wrap: anywhere; }
+.going { border-top: 1px solid var(--line); padding-top: 14px; }
+.going legend { float: left; width: 100%; padding: 0; font-weight: 600; }
+.going legend + * { clear: both; }
+.going > :is(label, div) { display: flex; align-items: center; gap: 12px; min-height: 58px; }
+.going > label { cursor: pointer; }
+.going > :is(label, div) + :is(label, div) { border-top: 1px solid var(--line); }
+.going img { padding: 2px; border-radius: 6px; background: #fff; flex: none; }
+.going b, .going small { display: block; line-height: 1.35; overflow-wrap: anywhere; }
+.going b { font-weight: 600; }
+.going small { font-size: 14px; color: var(--soft); }
+.going .expired { color: var(--bad); }
+.going > :is(label, div) > :last-child { margin-left: auto; flex: none; }
+[role="switch"] { appearance: none; position: relative; width: 46px; height: 28px; margin: 0; border-radius: 14px; background: var(--field); cursor: pointer; transition: background 0.2s; }
+[role="switch"]::after { content: ""; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--card); transition: transform 0.2s var(--ease); }
+[role="switch"]:checked { background: var(--ink); }
+[role="switch"]:checked::after { transform: translateX(18px); }
+.needs { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; }
+.needs > img { padding: 3px; border-radius: 9px; background: #fff; flex: none; }
+.needs > div:not(.acts) { flex: 1 1 280px; display: grid; gap: 4px; }
+.needs p { max-width: 68ch; }
+.connect { display: grid; gap: 16px; max-width: 640px; }
+.connect .card > img { padding: 3px; border-radius: 10px; background: #fff; }
+.can { display: grid; gap: 10px; }
+.can li { display: flex; gap: 12px; align-items: flex-start; }
+.can svg { width: 20px; height: 20px; flex: none; margin-top: 2px; color: var(--soft); }
+.can .tick { color: var(--good); }
+.kinds.pages { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 699px) {
+  .needs > :is(.b, .acts) { width: 100%; }
+}
+
+/* The admin's page of connected accounts. */
+.platforms { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.platforms > li { display: flex; align-items: center; gap: 12px; }
+.platforms img { padding: 2px; border-radius: 7px; background: #fff; flex: none; }
+.platforms :is(b, small) { display: block; line-height: 1.35; }
+.platforms b { font-weight: 600; }
+.platforms small, .stacks td small { font-size: 14px; color: var(--soft); }
+.platforms .n { margin-left: auto; text-align: right; }
+.platforms input { flex: none; }
+.stacks td small { display: block; overflow-wrap: anywhere; }
+.stacks .do { text-align: right; padding-right: 0; white-space: nowrap; }
+.with-brand { display: flex; align-items: center; gap: 10px; }
+.with-brand img { padding: 2px; border-radius: 5px; background: #fff; flex: none; }
+@media (max-width: 1099px) { .platforms { grid-template-columns: minmax(0, 1fr); gap: 10px; } }
+@media (max-width: 899px) {
+  /* Too many columns for a narrow screen, so each line becomes its own block with the headings beside the values. */
+  .stacks thead { display: none; }
+  .stacks, .stacks tbody, .stacks tr { display: block; }
+  .stacks tr { padding: 12px 0; }
+  .stacks tr + tr { border-top: 1px solid var(--line); }
+  .stacks td { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 0 12px; padding: 5px 0; border: 0; }
+  .stacks td > * { grid-column: 2; }
+  .stacks td::before { content: attr(data-label); grid-row: 1; color: var(--soft); font-size: 14px; }
+  .stacks .do { display: block; text-align: left; }
+  .stacks .do::before { content: none; }
+  .stacks .do .b { width: 100%; margin-top: 6px; }
 }

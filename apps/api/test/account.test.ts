@@ -17,7 +17,7 @@ describe("confirming an email", () => {
     const { token, email } = await s.signUp("Waiting", undefined, false);
     expect(await me(token)).toMatchObject({ name: "Ada Obi", confirmed: false, confirming: email, photo: null });
     expect((await s.act(token, { type: "post.edit", id: "p2", caption: "I can still write" })).status).toBe(200);
-    for (const a of [APPROVE, { type: "account.set", platform: "instagram", on: true }, { type: "lead.reply", id: "l1", text: "Hi" }])
+    for (const a of [APPROVE, { type: "post.posted", id: "p1", platform: "instagram" }, { type: "lead.reply", id: "l1", text: "Hi" }])
       expect((await s.act(token, a)).body, a.type).toEqual({ error: "Confirm your email first.", field: "email" });
     expect((await s.confirm(token, await s.code(email))).status).toBe(200);
     expect(await me(token)).toMatchObject({ confirmed: true, confirming: null });

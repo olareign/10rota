@@ -28,13 +28,18 @@ async function draw(file: File, plan: (w: number, h: number) => { from: [number,
 export const small = (file: File) =>
   draw(file, (w, h) => ({ from: [(w - Math.min(w, h)) / 2, (h - Math.min(w, h)) / 2, Math.min(w, h), Math.min(w, h)], to: [SIDE, SIDE] }), [0.86]).catch(() => null);
 
-/** A photo for a post: whole, no bigger than it is shown, and only as sharp as fits. null when the file can't be read. */
+/** The tallest and widest shapes Instagram takes, a hair inside so rounding can't tip one over. */
+const TALL = 0.802;
+const WIDE = 1.9;
+
+/** A photo for a post: whole unless it is too tall or too wide to post, no bigger than it is shown, and only as sharp as fits. null when the file can't be read. */
 export const forPosts = (file: File) =>
   draw(
     file,
     (w, h) => {
-      const k = Math.min(1, POST_SIDE / Math.max(w, h));
-      return { from: [0, 0, w, h], to: [Math.round(w * k), Math.round(h * k)] };
+      const [cw, ch] = [Math.min(w, h * WIDE), Math.min(h, w / TALL)];
+      const k = Math.min(1, POST_SIDE / Math.max(cw, ch));
+      return { from: [(w - cw) / 2, (h - ch) / 2, cw, ch], to: [Math.round(cw * k), Math.round(ch * k)] };
     },
     [0.84, 0.74, 0.6, 0.45],
   ).catch(() => null);

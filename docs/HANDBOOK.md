@@ -23,6 +23,10 @@
 | How the staff write, and what they are told | `apps/api/src/prompt.ts` |
 | What may never be made up, and what gets written next | `packages/shared/src/write.ts` |
 | What writing may cost | Admin, Writing. The models and their prices are in `apps/api/src/claude.ts` |
+| Where a post goes, and the words for what went wrong | `packages/shared/src/sends.ts` |
+| Talking to Instagram, Facebook and TikTok | `apps/api/src/platforms.ts`, the only file that does |
+| When and how posts are sent | `apps/api/src/sender.ts` |
+| Resting a platform, posts that didn't go | Admin, Accounts |
 | Prices and what each plan gives | `packages/shared/src/plans.ts` |
 | Pricing, questions, steps, comparison words | `components/landing/sections.tsx` |
 | Number of free posts, open or close sign-ups | Admin, Settings. No code |
@@ -66,6 +70,24 @@ post changed meanwhile (`writing.ts`). Every ask is one line in `uses`, with its
 are copied from platform.claude.com, so check them when changing a model.
 On your own computer a pretend writer answers for free. `WRITE_FOR_REAL=yes ANTHROPIC_API_KEY=... pnpm dev` uses the real one.
 
+**Accounts and sending.** A platform opens once both its keys and `TOKENS_KEY` are on the server; until then owners read "opens
+soon". The owner signs in on the platform's own page and comes back to `/me/connected/<platform>` with a one-use code. What we get
+is locked with AES-256-GCM (`seal.ts`) and no owner request can read it.
+
+Approving a post makes one `sends` row for each place. The server looks every 15 seconds, holds a row for three minutes while
+it works, and writes down each step before taking it. After a stop it first asks the platform what is there. **The rule: never
+post twice.** When it can't tell, it says "Not sure it went out" and the owner decides. A post more than 12 hours late waits for a yes.
+TikTok gets a draft in the owner's inbox, and we look every 15 minutes for three days to see if they posted it.
+
+On your own computer all three are pretend, and nothing is really posted. To see something go wrong, put `#signedout`,
+`#refused`, `#badpicture` or `#noanswer` in a post before approving it.
+
+**Opening a platform for real.** Make the app in the company's name at developers.facebook.com or developers.tiktok.com. Its
+return address is `<WEB_URL>/me/connected/instagram`, `/facebook` or `/tiktok`, letter for letter. Put its keys on Render. Then
+connect one test account, post once and look at it there. Other people can use it only after Meta's or TikTok's review.
+Changing `TOKENS_KEY` signs everyone out. New sample pictures also need a copy in `apps/web/public/photos/send`, as a JPEG
+no wider than 1080 and between 4:5 and 1.91:1.
+
 ## Changing the database
 Add the next numbered file in `apps/api/migrations`. Never edit one that has run on staging or production. A new table with
 a `business_id` needs row-level security and a policy; a test fails without it.
@@ -75,7 +97,7 @@ Every push to `main` goes live in three places:
 - **Vercel**, project `10rota`: the website only (`apps/web`).
 - **Render**, service `10rota-api` in Frankfurt: the whole server (`apps/api`), as written in `render.yaml`. It updates the
   database over the direct address `MIGRATE_URL`, then starts. On the free plan it sleeps after 15 quiet minutes, so the
-  website waits up to a minute for an answer and says why.
+  website waits up to a minute for an answer and says why. **While it sleeps no post goes out**, so it needs a paid plan before real owners.
 - **Neon**, project `10rota-staging` in Frankfurt: the database.
 
 Keys live in those dashboards only.

@@ -16,6 +16,8 @@ const OUT = path.join(root, "review-pack");
 const quick = process.argv.includes("--browser-only");
 /** `--only=admin` runs the browser checks whose name has that word, for a quick second look. The full review runs all. */
 const only = process.argv.find((a) => a.startsWith("--only="))?.slice(7).toLowerCase() ?? "";
+/** Several words can be given, with commas between them. */
+const wanted = (name) => only.split(",").some((w) => name.toLowerCase().includes(w));
 const results = [];
 const note = (name, problems) => {
   results.push({ name, problems });
@@ -42,7 +44,31 @@ if (!quick && !only) {
 }
 
 // Limits are off only because every check here comes from one address. The server tests cover them.
-const stack = await startStack({ webPort: PORT, apiPort: 3212, mailPort: 3213, writePort: 3214, limits: "off" });
+const stack = await startStack({ webPort: PORT, apiPort: 3212, mailPort: 3213, writePort: 3214, outPort: 3215, limits: "off" });
+const { Client } = createRequire(path.join(root, "apps/api/package.json"))("pg");
+const db = new Client({ connectionString: stack.env.DATABASE_URL });
+await db.connect();
+/** Brings the time to send forward for one business, so nobody waits until 5 PM. Again and again, because some looks are minutes apart. */
+const due = async (name, until, seconds = 25) => {
+  for (let i = 0; i < seconds * 2; i++) {
+    await db.query("update sends set due_at = least(due_at, now()), next_at = least(next_at, now()) from businesses b where b.id = business_id and b.name = $1 and sends.status in ('waiting','sending')", [name]);
+    const { rows } = await db.query("select s.platform, s.status from sends s join businesses b on b.id = s.business_id where b.name = $1", [name]);
+    if (until(Object.fromEntries(rows.map((r) => [r.platform, r.status])))) return;
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  throw new Error(`${name}’s post didn’t get there in ${seconds} seconds`);
+};
+/** 5 PM comes, and the page that is open knows it. From here it has to notice what happens by itself. */
+const itsTime = async (page, name) => {
+  await db.query("update sends set due_at = now() from businesses b where b.id = business_id and b.name = $1 and sends.status = 'waiting'", [name]);
+  await page.reload();
+};
+/** Connects an account the way an owner does, through the platform's own page. */
+const connect = async (page, platform, name) => {
+  await page.goto(`${URL}/app/staff/connect/${platform}`);
+  await page.getByRole("button", { name: `Continue to ${name}` }).click();
+  await page.getByRole("link", { name: "Allow" }).click();
+};
 const BOSS = { email: "boss@10rota.test", password: "the admin password" };
 const bossLink = await stack.makeAdmin(BOSS.email);
 
@@ -147,7 +173,10 @@ const PAGES = [
   ["leads", "/app/leads"],
   ["lead", "/app/leads/l1"],
   ["lead-closed", "/app/leads/l3"],
+  ["post-one-tap", "/app/posts/d7"],
+  ["post-unsure", "/app/posts/d9"],
   ["staff", "/app/staff"],
+  ["connect", "/app/staff/connect/instagram"],
   ["ask", "/app/ask"],
   ["business", "/app/business"],
   ["account", "/app/account"],
@@ -156,6 +185,7 @@ const ADMIN_PAGES = () => [
   ["admin", "/admin"],
   ["admin-businesses", "/admin/businesses"],
   ["admin-business", `/admin/businesses/${shopId}`],
+  ["admin-accounts", "/admin/accounts"],
   ["admin-writing", "/admin/writing"],
   ["admin-history", "/admin/history"],
   ["admin-settings", "/admin/settings"],
@@ -174,7 +204,7 @@ const SETS = [
   ["Public", async () => {}, () => PUBLIC_PAGES],
   ["Owner", (page) => sample(page), () => PAGES],
   ["Admin", enterBoss, ADMIN_PAGES],
-].filter(([who]) => `${who} pages`.toLowerCase().includes(only));
+].filter(([who]) => wanted(`${who} pages`));
 const looks = SETS.flatMap(([who, begin, pages]) => Object.keys(SIZES).flatMap((size) => (size === "wide" ? ["light"] : ["light", "dark"]).map((theme) => async () => {
   const { page, errors, context } = await open({ size, theme });
   const problems = [];
@@ -205,10 +235,11 @@ const looks = SETS.flatMap(([who, begin, pages]) => Object.keys(SIZES).flatMap((
 
 /** A flow is a list of things a person does. It stops at the first thing that doesn't work and says what. */
 const flow = (name, options, steps) => async () => {
-  if (!name.toLowerCase().includes(only)) return;
+  if (!wanted(name)) return;
   const { page, errors, context } = await open(options);
   const see = async (text) => page.getByText(text).first().waitFor();
-  const tap = (label, role = "button") => page.getByRole(role, { name: label, exact: true }).first().click();
+  // Its words also say when the post goes out.
+  const tap = (label, role = "button") => label === "Approve" ? page.locator("[data-tour=approve]").first().click() : page.getByRole(role, { name: label, exact: true }).first().click();
   try {
     await steps({ page, see, tap, errors });
     note(name, errors);
@@ -311,7 +342,7 @@ const flows = [
     await tap("Skip");
     is(await page.getByRole("button", { name: "Cancel" }).evaluate((e) => e === document.activeElement), "The question doesn’t start on Cancel");
     await page.keyboard.press("Escape");
-    await page.getByRole("button", { name: "Approve", exact: true }).waitFor();
+    await page.locator("[data-tour=approve]").waitFor();
     await tap("Skip");
     await tap("Skip post");
     await page.locator(".tag", { hasText: "Skipped" }).waitFor();
@@ -364,13 +395,138 @@ const flows = [
     await page.getByLabel("Until").selectOption("08:00");
     await see("The end must be after the start");
     is(await page.getByRole("button", { name: "Save hours" }).isDisabled(), "Wrong hours can be saved");
-    await tap("Connect");
-    await page.locator("dialog.box").getByRole("button", { name: "Connect" }).click();
-    await page.locator(".toast", { hasText: "Connected." }).waitFor();
+    await tap("Connect TikTok", "link");
+    await see("You finish each one in TikTok");
+    await tap("Continue to TikTok");
+    await see("TikTok is connected.");
+    await tap("Disconnect TikTok");
+    await page.locator("dialog.box").getByRole("button", { name: "Disconnect" }).click();
+    await see("TikTok is disconnected.");
     await tap("Ask", "link");
     await page.getByLabel("Your message").fill("Will you post without me?");
     await tap("Send");
     await see("Nothing goes out until you approve it. If you change");
+  }),
+  flow("Accounts: connect on their page, choose a Page, choose where it goes, and it is posted", { size: "phone" }, async ({ page, see, tap }) => {
+    await join(page, "Posting Shop");
+    await page.goto(`${URL}/app/staff`);
+    await see("will post what you approve at the time you see on it.");
+    await page.locator("#accounts").screenshot({ path: path.join(OUT, "accounts-1-none.png") });
+    await tap("Connect Instagram", "link");
+    await see("What Amara can do");
+    await tap("Continue to Instagram");
+    await tap("Cancel", "link");
+    await see("so nothing was connected");
+    await tap("Continue to Instagram");
+    await tap("Allow", "link");
+    await see("Instagram is connected.");
+    await see("@adahomes, connected");
+    stack.outside.box.pages = [{ id: "101", name: "Posting Shop" }, { id: "102", name: "Posting Shop Abuja" }];
+    // From a post, connecting brings them back to it.
+    await page.goto(`${URL}/app/staff/connect/facebook?post=p1`);
+    await tap("Continue to Facebook");
+    await tap("Allow", "link");
+    await see("Which Page?");
+    await tap("Connect this Page");
+    await see("Choose a Page");
+    await page.getByRole("radio", { name: "Posting Shop Abuja" }).check();
+    await shot(page, "accounts-2-page", true);
+    await tap("Connect this Page");
+    await see("Facebook is connected.");
+    await page.waitForURL("**/app/posts/p1?*");
+    await connect(page, "tiktok", "TikTok");
+    await see("TikTok is connected.");
+    await page.locator("#accounts").screenshot({ path: path.join(OUT, "accounts-3-all.png") });
+    await page.goto(`${URL}/app/posts/p1`);
+    const places = page.locator(".going");
+    for (const name of [/Instagram/, /Facebook/, /TikTok/]) await places.getByRole("switch", { name }).uncheck();
+    is(await page.locator("[data-tour=approve]").isDisabled(), "It can be approved with nowhere to go");
+    for (const name of [/Instagram/, /TikTok/]) await places.getByRole("switch", { name }).check();
+    await shot(page, "accounts-4-where", true);
+    is(/^Approve, send (today|tomorrow) at 5 PM$/.test((await page.locator("[data-tour=approve]").innerText()).trim()), "The button doesn’t say when it goes out");
+    await tap("Approve");
+    await see(/^Goes out (today|tomorrow) at 5 PM$/);
+    await itsTime(page, "Posting Shop");
+    await due("Posting Shop", (at) => at.instagram === "sent" && at.tiktok === "inbox");
+    // The page notices by itself.
+    await see("One tap left on TikTok");
+    await see(/^Posted today, /);
+    is((await page.getByRole("link", { name: "See it on Instagram, in a new tab" }).getAttribute("href")).startsWith("http"), "The link to the post is missing");
+    await shot(page, "accounts-5-sent", true);
+    await tap("I’ve posted it");
+    await page.locator(".tag", { hasText: "Published" }).waitFor();
+    const words = await page.locator(".caption").innerText();
+    const out = stack.outside.box.posts.filter((p) => p.caption === words);
+    is(out.map((p) => p.platform).sort().join() === "instagram,tiktok", `It went to: ${out.map((p) => p.platform)}`);
+  }),
+  flow("Sending goes wrong: signed out, then sent after connecting again; not sure, and the owner decides", {}, async ({ page, see, tap }) => {
+    await join(page, "Trouble Shop");
+    await connect(page, "facebook", "Facebook");
+    if (await page.getByText("Which Page?").isVisible().catch(() => false)) {
+      await page.getByRole("radio").first().check();
+      await tap("Connect this Page");
+    }
+    await see("Facebook is connected.");
+    await page.goto(`${URL}/app/posts/p1`);
+    await tap("Edit");
+    await page.getByLabel("Words").fill("Trouble first #signedout");
+    await tap("Save");
+    await tap("Approve");
+    await see("Approved.");
+    await itsTime(page, "Trouble Shop");
+    await due("Trouble Shop", (at) => at.facebook === "failed");
+    await see("It signed you out before I could post.");
+    await shot(page, "trouble-1-signed-out", true);
+    await page.locator(".bell").click();
+    await see("Facebook has signed you out");
+    await page.keyboard.press("Escape");
+    // Their side works again from here.
+    stack.outside.box.next.post = ["fine"];
+    await tap("Connect again", "link");
+    await tap("Continue to Facebook");
+    await tap("Allow", "link");
+    if (await page.getByText("Which Page?").isVisible({ timeout: 3000 }).catch(() => false)) {
+      await page.getByRole("radio").first().check();
+      await tap("Connect this Page");
+    }
+    await see("Facebook is connected.");
+    await due("Trouble Shop", (at) => at.facebook === "sent");
+    await page.locator(".tag", { hasText: "Published" }).waitFor();
+    is(stack.outside.box.posts.filter((p) => p.caption.startsWith("Trouble first")).length === 1, "It was posted more than once, or not at all");
+    await page.goto(`${URL}/app/posts/p2`);
+    await tap("Edit");
+    await page.getByLabel("Words").fill("Trouble second #noanswer");
+    await tap("Save");
+    await tap("Approve");
+    await see("Approved.");
+    await itsTime(page, "Trouble Shop");
+    await due("Trouble Shop", () => false, 12).catch(() => {});
+    await see("Did it go out on Facebook?");
+    await shot(page, "trouble-2-unsure", true);
+    await tap("No, send it");
+    await tap("Cancel");
+    await tap("Yes, it’s there");
+    await page.locator(".tag", { hasText: "Published" }).waitFor();
+    await see("Posted by you");
+  }),
+  flow("Admin: connected accounts, email them, rest a platform, and it is all noted", { size: "phone" }, async ({ page, see, tap }) => {
+    await enterBoss(page);
+    await page.getByRole("link", { name: /accounts and posts need a look/ }).first().click();
+    await page.waitForURL("**/admin/accounts");
+    is((await page.locator('a[href="/admin/account"][aria-current=page]').count()) === 0, "The menu shows Account as open too");
+    await db.query("update connections set emailed_at = now() - interval '2 days' where status = 'expired'");
+    await page.reload();
+    await page.locator("tr", { hasText: "Bisi Fabrics" }).filter({ hasText: "Signed out" }).getByRole("button", { name: "Email them" }).click();
+    await tap("Send email");
+    await see("Email sent.");
+    await page.getByLabel("Show").selectOption("all");
+    await page.getByRole("heading", { name: "All accounts" }).waitFor();
+    await page.getByRole("switch", { name: "Posting to TikTok" }).click();
+    await shot(page, "admin-accounts-confirm");
+    await tap("Cancel");
+    is(await page.getByRole("switch", { name: "Posting to TikTok" }).isChecked(), "Cancel still switched it off");
+    await page.goto(`${URL}/admin/history`);
+    await see("Emailed them that Instagram signed them out");
   }),
   flow("Chat window: opens on any page, keeps its place, closes with Escape", {}, async ({ page, see }) => {
     await sample(page);
@@ -761,7 +917,7 @@ const flows = [
     await enter(owner.page, { ...who, password: "a brand new password" });
     await owner.page.waitForURL("**/app");
     await owner.page.getByText("This account is stopped.").waitFor();
-    await owner.page.getByRole("button", { name: "Approve", exact: true }).click();
+    await owner.page.locator("[data-tour=approve]").click();
     await owner.page.getByText("so nothing can be changed").waitFor();
     await owner.context.close();
     await page.goto(`${URL}/admin/history`);
@@ -865,6 +1021,16 @@ await join(first.page, "Bisi Fabrics");
 await first.page.goto(`${URL}/app/staff`);
 await first.page.getByRole("button", { name: "Join the waiting list" }).click();
 await first.page.getByText("You’re on the waiting list").first().waitFor();
+// Its accounts have been in trouble, so the admin has something to look at.
+await connect(first.page, "instagram", "Instagram");
+await first.page.getByText("Instagram is connected.").waitFor();
+await connect(first.page, "tiktok", "TikTok");
+await first.page.getByText("TikTok is connected.").waitFor();
+Object.assign(stack.outside.box.next, { prepare: ["signed_out"], draft: ["lost"] });
+await first.page.goto(`${URL}/app/posts/p1`);
+await first.page.locator("[data-tour=approve]").click();
+await first.page.getByText("Approved.").waitFor();
+await due("Bisi Fabrics", (at) => at.instagram === "failed" && at.tiktok === "unsure");
 await first.page.context().clearCookies();
 await enterBoss(first.page);
 await first.page.goto(`${URL}/admin/businesses`);
@@ -880,6 +1046,7 @@ await Promise.all(
   }),
 );
 await browser.close();
+await db.end();
 await stack.stop();
 
 const failed = results.filter((r) => r.problems.length);

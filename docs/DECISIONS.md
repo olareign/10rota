@@ -56,8 +56,20 @@
 | Business page | One subject after another, all in the same shape: heading on the left, boxes on the right (`part.tsx`) | The owner found the two uneven columns inconsistent |
 | Posts as a grid | The same rows laid out as cards by CSS, chosen on the page and kept on the device | Asked for by the owner. One set of rows, so the views can't disagree |
 | Collapsing the menu | Kept on the device and set before the first paint. A tablet always has the narrow menu, so it has no button there | Asked for by the owner |
+| First platforms | Instagram, Facebook and TikTok. X and video later | Owner |
+| Never post twice | One row for each post and place, each step written down first. When we can't tell, the owner decides | A second copy on their page is worse than a question |
+| TikTok drafts | We put the post in their TikTok inbox and they tap Post | TikTok wants the person to choose who sees it, and posting directly needs its audit |
+| Over 12 hours late | It waits for the owner's yes | A morning post at 2 AM looks careless |
+| Connected again within 3 days | Posts missed because of the sign-out go straight away, if it is the same account | They were already approved |
+| No queue service | The sender keeps its place in Postgres | One less thing to run. Change it when one server can't keep up |
+| Disconnecting | We forget the key. Only TikTok is told; Meta's own way would remove our app from all of that person's Pages | Default |
+| "Made with AI" label | Not set on posts | Only the words are written by AI, the pictures are theirs. Look again before video |
+| What admins see of a failed post | The account, the reason and the time. Never the words | Private to the business |
+| Settings on phones | In the menu under your picture, to make room for Accounts in the bottom bar | Default |
 
 ## Open questions
+- Whose company name goes on the Meta and TikTok apps.
+- A paid Render plan, so posts go out on time.
 - Prices and AI budget.
 - Moving the repository to Pacifylabs, and a paid Vercel plan before real customers.
 - Domain and trademark for the name.

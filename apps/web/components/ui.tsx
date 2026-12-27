@@ -76,9 +76,9 @@ export const Logo = () => (
 const POST_TAG: Record<PostStatus, [string, string]> = {
   review: ["For you to check", "say"],
   approved: ["Approved", "good"],
-  sent: ["Sent", "warn"],
+  sent: ["One tap left", "say"],
   published: ["Published", "good"],
-  failed: ["Not sent", "bad"],
+  failed: ["Needs a look", "bad"],
   skipped: ["Skipped", ""],
 };
 export const LEAD_LABEL: Record<LeadStatus, string> = {

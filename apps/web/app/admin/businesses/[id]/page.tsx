@@ -1,4 +1,4 @@
-import { EMAIL_NAME, KIND_NAME, showDateTime, type BusinessDetail } from "@10rota/shared";
+import { EMAIL_NAME, KIND_NAME, PLATFORM_NAME, showDateTime, type BusinessDetail } from "@10rota/shared";
 import type { Metadata } from "next";
 import { BusinessActions } from "@/components/admin/business";
 import { Head } from "@/components/app/page-of";
@@ -37,6 +37,7 @@ export default async function Business({ params }: PageProps<"/admin/businesses/
     ["Joined", showDateTime(b.joined)],
     ["Last here", showDateTime(b.seen)],
     ["Free posts", `${b.approved} of ${b.freePosts} used`],
+    ["Connected accounts", b.accounts.map((p) => PLATFORM_NAME[p]).join(", ") || "None"],
     ["Posts made", b.posts],
     ["Leads", b.leads],
     ...(b.waitingSince ? [["Joined waiting list", showDateTime(b.waitingSince)] as const] : []),

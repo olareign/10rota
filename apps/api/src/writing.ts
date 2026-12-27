@@ -5,6 +5,7 @@ import type { Response } from "express";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { Budget, type Use } from "./budget";
+import { Switches } from "./switches";
 import { Claude, Unwritten } from "./claude";
 import { CONFIG, type Config } from "./config";
 import { Db, type Tx } from "./db";
@@ -28,6 +29,7 @@ export class Writer implements OnModuleDestroy {
     @Inject(CONFIG) config: Config,
     @Inject(Db) private readonly db: Db,
     @Inject(Budget) private readonly budget: Budget,
+    @Inject(Switches) private readonly switches: Switches,
     @Inject(Workspaces) private readonly workspaces: Workspaces,
   ) {
     this.claude = config.ANTHROPIC_API_KEY ? new Claude(config.ANTHROPIC_API_KEY, config.ANTHROPIC_URL) : null;
@@ -62,8 +64,9 @@ export class Writer implements OnModuleDestroy {
     try {
       const { answer, cost } = await this.answer(use, asked, id, ws, post);
       spent = cost;
+      const live = await this.switches.now();
       const done = await this.db.business(id, async (tx) => {
-        const now = await load(tx, id, true, true);
+        const now = await load(tx, id, { ...live, writing: true }, true);
         if (!now) throw new No(404, GONE);
         const next = answer(now);
         const saved = await commit(tx, person, now, next.ws, { key, action: `write.${asked.type === "chat" ? (next.posts ? "post" : "chat") : asked.type}`, target: next.target ?? null, said: next.said });
@@ -195,7 +198,7 @@ export class Writer implements OnModuleDestroy {
   private sample(person: Person, asked: Write, key: string): Promise<Written> {
     const id = person.businessId!;
     return this.db.business(id, async (tx) => {
-      const ws = await load(tx, id, true, true);
+      const ws = await load(tx, id, { writing: true, open: [] }, true);
       if (!ws) throw new No(404, GONE);
       const before = await tx.query<{ said: string }>("select said from events where business_id = $1 and key = $2", [id, key]);
       if (before.rows[0]) return { said: before.rows[0].said, ws };
@@ -238,16 +241,16 @@ export class Writer implements OnModuleDestroy {
 
   private async changePhotos(person: Person, key: string, action: string, said: string, change: (tx: Tx, ws: Workspace) => Promise<void>): Promise<Written> {
     const id = person.businessId!;
-    const writing = await this.budget.open();
+    const live = await this.switches.now();
     return this.db.business(id, async (tx) => {
-      const ws = await load(tx, id, writing, true);
+      const ws = await load(tx, id, live, true);
       if (!ws) throw new No(404, GONE);
       const before = await tx.query("select from events where business_id = $1 and key = $2", [id, key]);
       if (before.rowCount) return { said, ws };
       if (ws.stopped) throw new No(422, "This account is stopped, so nothing can be changed. Please contact 10rota.");
       await change(tx, ws);
       const saved = await commit(tx, person, ws, ws, { key, action, target: null, said });
-      return { said, ws: { ...(await load(tx, id, writing))!, rev: saved.rev } };
+      return { said, ws: { ...(await load(tx, id, live))!, rev: saved.rev } };
     });
   }
 

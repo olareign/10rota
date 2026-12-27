@@ -1,4 +1,4 @@
-import { FREE_POSTS, LOOKS, LOOK_NAME, type Goal, type Kind, type Lead, type Post, type Words, type Workspace } from "./schema";
+import { FREE_POSTS, LOOKS, LOOK_NAME, PLATFORMS, type Goal, type Kind, type Lead, type Platform, type Post, type Send, type Words, type Workspace } from "./schema";
 import { savedTags, withOurs } from "./tags";
 
 /* Starter ideas for each kind of business. Every new business opens to these, so nobody waits. The staff write their own
@@ -324,6 +324,9 @@ export function newWorkspace({ name, kind = "other", goal = null }: { name: stri
     business,
     social: { hours: FIRST_HOURS, hoursSet: false, paused: false, look: LOOKS[0], name: LOOK_NAME[LOOKS[0]] },
     accounts: { instagram: "off", facebook: "off", tiktok: "off" },
+    names: {},
+    open: [],
+    sends: [],
     salesWaiting: false,
     tourSeen: false,
     knows,
@@ -361,15 +364,37 @@ export function demoWorkspace(now: Date): Workspace {
     talk: [{ from: "them", text: said, at: hours(now, -ago) }],
     ...more,
   });
+  // One for each way it can turn out: all posted, one tap left, signed out, and not sure.
+  const send = (post: string, platform: Platform, days: number, status: Send["status"], more: Partial<Send> = {}): Send => {
+    const due = new Date(now.getTime() - days * DAY);
+    due.setUTCHours(16, 0, 0, 0);
+    return { id: `${post}-${platform}`, post, platform, status, due: due.toISOString(), at: new Date(due.getTime() + 60_000).toISOString(), link: null, why: null, mine: false, ...more };
+  };
+  const sends = [
+    send("d5", "instagram", 1, "sent"),
+    send("d5", "facebook", 1, "sent"),
+    send("d6", "instagram", 2, "sent"),
+    send("d6", "facebook", 2, "sent"),
+    send("d6", "tiktok", 2, "failed", { why: "signed_out" }),
+    send("d7", "instagram", 3, "sent"),
+    send("d7", "facebook", 3, "sent", { mine: true }),
+    send("d7", "tiktok", 3, "inbox"),
+    send("d9", "instagram", 5, "sent"),
+    send("d9", "facebook", 5, "unsure", { why: "unsure" }),
+  ];
   return {
     v: 1,
     demo: true,
     rev: 0,
     stopped: false,
-    freePosts: FREE_POSTS,
+    // One left, so running out can be tried too.
+    freePosts: FREE_POSTS + 2,
     business: b,
     social: { hours: { days: [1, 2, 3, 4, 5, 6], start: "09:00", end: "17:00" }, hoursSet: true, paused: false, look: "woman-4", name: "Amara" },
     accounts: { instagram: "on", facebook: "on", tiktok: "expired" },
+    names: { instagram: "@adahomes", facebook: "Ada Homes", tiktok: "@ada.homes" },
+    open: [...PLATFORMS],
+    sends,
     salesWaiting: false,
     tourSeen: false,
     knows: {
@@ -399,10 +424,10 @@ export function demoWorkspace(now: Date): Workspace {
       past("d5", f[3]!, 1, { status: "published" }),
       past("d6", { ...f[2]!, topic: "Three cushions, one look" }, 2, {
         status: "failed",
-        platforms: ["tiktok"],
-        problem: "TikTok has signed you out. Connect it again, then try once more.",
       }),
+      past("d7", { ...f[0]!, topic: "A chair for the reading corner" }, 3, { status: "sent" }),
       past("d8", { ...f[1]!, topic: "A calm Sunday room" }, 4, { status: "skipped" }),
+      past("d9", { ...f[3]!, topic: "Room for one more at the table" }, 5, { status: "failed" }),
     ],
     leads: [
       lead("l1", "Ngozi", "instagram", "Orange armchair", "Hi, I love the orange chair. Do you deliver to Ibadan?", 1, {

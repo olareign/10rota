@@ -1,8 +1,10 @@
 "use client";
 
-import { isOwnPhoto, showWhen } from "@10rota/shared";
+import { connected, isOwnPhoto, showWhen } from "@10rota/shared";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { Connected } from "@/components/app/accounts";
+import { NeedsYou, WhereItIs } from "@/components/app/going";
 import { Gone } from "@/components/app/gone";
 import { Head, PageOf } from "@/components/app/page-of";
 import { PostCard, PostNotes } from "@/components/app/post";
@@ -15,30 +17,22 @@ export default function PostPage() {
       {(ws, now) => {
         const post = ws.posts.find((p) => p.id === id);
         if (!post) return <Gone what="post" href="/app/posts" />;
-        const connected = Object.values(ws.accounts).includes("on");
         return (
           <>
             <Head title={post.topic} back={{ href: "/app/posts", label: "Posts" }} />
+            <Connected />
+            <NeedsYou post={post} />
             <div className="cols">
               <PostCard post={post} business={ws.business} staff={ws.social} />
               <div className="stack soft">
-                {post.problem && (
-                  <div className="note bad">
-                    <span>
-                      {post.problem}{" "}
-                      <Link className="link" href="/app/staff">
-                        Open accounts
-                      </Link>
-                    </span>
-                  </div>
-                )}
-                {post.status === "approved" && !connected && (
+                <WhereItIs post={post} />
+                {post.status === "approved" && !connected(ws).length && ws.open.length > 0 && (
                   <div className="note">
                     <span>
-                      <Link className="link" href="/app/staff">
+                      <Link className="link" href="/app/staff#accounts">
                         Connect an account
                       </Link>{" "}
-                      and we can send posts like this for you.
+                      and {ws.social.name} can post this for you.
                     </span>
                   </div>
                 )}

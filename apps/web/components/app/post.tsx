@@ -1,17 +1,18 @@
 "use client";
 
-import { CAPTION_MAX, HOWS, HOW_NAME, captionSchema, savedTags, tagsIn, withOurs, type How, type Post, type Workspace } from "@10rota/shared";
+import { CAPTION_MAX, HOWS, HOW_NAME, captionSchema, placesFor, savedTags, sendTime, sendsOf, tagsIn, withOurs, type How, type Platform, type Post, type Workspace } from "@10rota/shared";
 import { Check, Copy, Download, Hash, MessageCircle, Pencil, RefreshCw, RotateCcw, Send, SkipForward } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { Brand, Button, Shot, TextArea, useTalk } from "@/components/ui";
 import { useHere } from "@/lib/workspace";
+import { WhereItGoes, goesSomewhere, inWords } from "./going";
 import { Staffer } from "./staffer";
 import { useDo } from "./use-do";
 
 /** A post as people will see it, with everything the owner can do to it. Used on Home and on the post's own page. */
 export function PostCard({ post, business, staff }: { post: Post; business: Workspace["business"]; staff: Workspace["social"] }) {
-  const { ws, write, making } = useHere();
+  const { ws, now, write, making } = useHere();
   const [asked, setAsked] = useState<{ how: How | null; text: string } | null>(null);
   const [telling, setTelling] = useState<"no" | "yes" | "writing">("no");
   const [trouble, setTrouble] = useState("");
@@ -29,7 +30,16 @@ export function PostCard({ post, business, staff }: { post: Post; business: Work
   const [draft, setDraft] = useState<string | null>(null);
   const [error, setError] = useState<string>();
   const { id, status, version } = post;
-  const editable = status === "review" || status === "approved" || status === "failed";
+  const sends = sendsOf(ws, id);
+  // Once any of it is out, or may be, there is no taking it back.
+  const out = sends.some((s) => s.status !== "waiting" && s.status !== "failed");
+  const editable = status === "review" || (status === "approved" && !out) || (status === "failed" && !sends.some((s) => s.status === "unsure"));
+  const [off, setOff] = useState<Platform[]>([]);
+  /** An approved post with nowhere to go can still be sent once an account is connected. */
+  const sendable = goesSomewhere(ws, post) && (status === "review" || (status === "approved" && !sends.length));
+  const to = placesFor(ws, id).filter((p) => !off.includes(p));
+  const when = inWords(sendTime(post, now), now);
+  const shown = sends.length ? sends.map((s) => s.platform) : sendable ? to : post.platforms;
 
   const save = async () => {
     const ok = captionSchema.safeParse(draft);
@@ -43,7 +53,7 @@ export function PostCard({ post, business, staff }: { post: Post; business: Work
         <span className="face">{business.name[0]}</span>
         <b>{business.name}</b>
         <span className="brands">
-          {post.platforms.map((p) => (
+          {shown.map((p) => (
             <Brand key={p} name={p} size={20} />
           ))}
         </span>
@@ -124,12 +134,13 @@ export function PostCard({ post, business, staff }: { post: Post; business: Work
               </div>
             )
           )}
+          {(status === "review" || sendable) && <WhereItGoes post={post} off={off} onChange={setOff} />}
           <div className="acts pair main-acts">
             {status === "review" && (
               <>
-                <Button look="go" data-tour="approve" onClick={() => run({ type: "post.approve", id, version }, { type: "post.recall", id })}>
+                <Button look="go" data-tour="approve" disabled={sendable && !to.length} onClick={() => run({ type: "post.approve", id, version, ...(sendable && { to }) }, { type: "post.recall", id })}>
                   <Check />
-                  Approve
+                  {sendable && to.length ? `Approve, send ${when}` : "Approve"}
                 </Button>
                 {ws.writing ? (
                   <Button
@@ -149,14 +160,20 @@ export function PostCard({ post, business, staff }: { post: Post; business: Work
                 )}
               </>
             )}
-            {status === "failed" && (
+            {status === "failed" && !sends.length && (
               <Button look="go" onClick={() => run({ type: "post.retry", id })}>
                 <RefreshCw />
                 Try again
               </Button>
             )}
-            {(status === "approved" || status === "sent") && (
-              <Button look="go" onClick={() => run({ type: "post.posted", id })}>
+            {status === "approved" && sendable && (
+              <Button look="go" disabled={!to.length} onClick={() => run({ type: "post.approve", id, version, to })}>
+                <Send />
+                Send {when}
+              </Button>
+            )}
+            {(status === "approved" || status === "sent") && !sends.length && (
+              <Button look={sendable ? undefined : "go"} onClick={() => run({ type: "post.posted", id })}>
                 <Check />
                 Mark as posted
               </Button>
@@ -172,13 +189,13 @@ export function PostCard({ post, business, staff }: { post: Post; business: Work
                 Edit
               </Button>
             )}
-            {status === "approved" && (
+            {status === "approved" && !out && (
               <Button onClick={() => run({ type: "post.recall", id })}>
                 <RotateCcw />
                 Take back
               </Button>
             )}
-            {(status === "review" || status === "failed") && (
+            {(status === "review" || (status === "failed" && !sends.length)) && (
               <Button
                 onClick={async () => {
                   if (await confirm({ title: "Skip this post?", text: "It won’t go out. You can still see it under Posts.", yes: "Skip post" }))

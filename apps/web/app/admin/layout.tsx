@@ -11,9 +11,9 @@ export const metadata: Metadata = { title: "Admin", robots: { index: false } };
 
 async function Inside({ children }: { children: ReactNode }) {
   const [overview, me] = await Promise.all([load<Overview>("/admin/overview", "/app"), load<Me>("/auth/me", "/app")]);
-  const { waiting, password, emails } = overview.attention;
+  const { accounts, waiting, password, emails } = overview.attention;
   return (
-    <AdminShell me={me} waiting={waiting + password + emails} news={attention(overview).map(({ n, words, href, alone }) => ({ href, text: alone ? words : `${n} ${words}` }))}>
+    <AdminShell me={me} waiting={waiting + password + emails} look={accounts} news={attention(overview).map(({ n, words, href, alone }) => ({ href, text: alone ? words : `${n} ${words}` }))}>
       {children}
     </AdminShell>
   );

@@ -1,6 +1,16 @@
 # Status
 
 ## Built, waiting for the owner's review
+- [x] Connecting and disconnecting Instagram, Facebook and TikTok (`components/app/accounts.tsx`, `apps/api/src/accounts.ts`)
+- [x] Choosing where a post goes, seeing where it is, and what to do when it didn't go (`components/app/going.tsx`)
+- [x] Sending on time, never twice (`apps/api/src/sender.ts`)
+- [x] Emails when a platform signs them out or a post doesn't go (`apps/api/src/letters.ts`)
+- [x] Admin, Accounts: who is connected, what needs a look, rest a platform, send again, check, email them (`app/admin/accounts`)
+
+Not checked yet: real posting. All of this was tested against pretend platforms, written from Meta's and TikTok's own pages as they
+were on 27 December 2026. Still needed: apps at Meta and TikTok, their reviews, a page where Meta can ask us to delete someone's
+data, the website's address confirmed at TikTok, and a server that doesn't sleep.
+
 - [x] Asking for a change to a post, and putting it back (`components/app/post.tsx`, `apps/api/src/writing.ts`)
 - [x] Posts written from what the business told us, up to three waiting at a time (`nextToWrite` in `packages/shared/src/write.ts`)
 - [x] What the staff know: website, facts, photos, how it sounds, words never to use, hashtags (`components/app/knows.tsx`)
@@ -32,7 +42,7 @@ cost on the Writing page with the bill in the Claude Console.
 - [x] Landing page fitted to tablets and small laptops (`styles/landing.css`)
 
 ## Not built
-- [ ] Connecting Instagram, Facebook and TikTok, sending posts, receiving real messages
+- [ ] Receiving real messages from Instagram and Facebook
 - [ ] Hearing back from Resend when an email bounces
 - [ ] An owner downloading or deleting their own records. An admin can remove a business
 - [ ] Plans and payment. Waiting for prices

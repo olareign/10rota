@@ -8,7 +8,7 @@ import { Button } from "@/components/ui";
 type Choice = { name: string; label: string; options: Record<string, string> };
 
 /** Search, choices and pages for a list the server looks up. They live in the address, so a list can be shared or reloaded. */
-export function AdminList({ what, one, page, choices = [], empty, children }: { what: string; one: string; page: Page<unknown>; choices?: readonly Choice[]; empty: string; children: ReactNode }) {
+export function AdminList({ what, one, find = what, page, choices = [], empty, children }: { what: string; one: string; /** What the search looks through, when that isn’t what the list counts. */ find?: string; page: Page<unknown>; choices?: readonly Choice[]; empty: string; children: ReactNode }) {
   const router = useRouter();
   const path = usePathname();
   const query = useSearchParams();
@@ -29,8 +29,8 @@ export function AdminList({ what, one, page, choices = [], empty, children }: { 
       <div className={choices.length ? "tools" : "tools one"}>
         <input
           type="search"
-          aria-label={`Search ${what}`}
-          placeholder={`Search ${what}`}
+          aria-label={`Search ${find}`}
+          placeholder={`Search ${find}`}
           maxLength={100}
           value={text}
           onChange={(e) => {

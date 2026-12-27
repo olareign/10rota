@@ -69,6 +69,13 @@ export async function picture(path: string): Promise<ArrayBuffer | null> {
   return res?.ok ? res.arrayBuffer() : null;
 }
 
+/** A post's picture, for the platform that is fetching it. Works only while that post is going out. */
+export async function sendPicture(pic: string): Promise<ArrayBuffer | null> {
+  const { API_URL, WEB_KEY } = settings();
+  const res = await fetch(`${API_URL}/picture/${encodeURIComponent(pic)}`, { signal: AbortSignal.timeout(WAIT), cache: "no-store", headers: { "x-web-key": WEB_KEY } }).catch(() => null);
+  return res?.ok ? res.arrayBuffer() : null;
+}
+
 /** For our own pages only. Another site can make a browser send something here, but it can't fake where it came from. */
 export const fromOurPage = (req: Request) => req.headers.get("sec-fetch-site") === "same-origin" || (!!req.headers.get("origin") && new URL(req.headers.get("origin")!).host === req.headers.get("host"));
 /** Passes one request on and gives the answer back as it is. Used where a server action would make every other tap wait. */

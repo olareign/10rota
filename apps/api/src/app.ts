@@ -5,10 +5,15 @@ import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import { Admin, AdminController, OfferController } from "./admin";
 import { Auth, AuthController } from "./auth";
 import { Budget } from "./budget";
+import { AccountController, Accounts, PictureController } from "./accounts";
+import { AccountsAdmin, AccountsAdminController } from "./accounts-admin";
 import { CONFIG, type Config } from "./config";
 import { Db } from "./db";
 import { For, Gate, Problems } from "./http";
 import { Mail } from "./mail";
+import { Outside } from "./platforms";
+import { Sender } from "./sender";
+import { Switches } from "./switches";
 import { WorkspaceController, Workspaces } from "./workspace";
 import { WriteController, Writer } from "./writing";
 
@@ -37,13 +42,18 @@ class App {
           getTracker: (req) => String(req.headers["x-visitor"] ?? req.ip),
         }),
       ],
-      controllers: [Health, AuthController, WorkspaceController, WriteController, OfferController, AdminController],
+      controllers: [Health, AuthController, WorkspaceController, WriteController, OfferController, AccountController, PictureController, AccountsAdminController, AdminController],
       providers: [
         { provide: CONFIG, useValue: config },
         Db,
         Mail,
         Auth,
         Budget,
+        Outside,
+        Switches,
+        Accounts,
+        Sender,
+        AccountsAdmin,
         Workspaces,
         Writer,
         Admin,

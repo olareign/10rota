@@ -190,6 +190,25 @@ export type Lead = z.infer<typeof leadSchema>;
 
 export const ACCOUNT_STATUSES = ["off", "on", "expired"] as const;
 
+/** "inbox" waits in TikTok for the owner's last tap. "unsure" means we lost the answer and a person has to look. */
+export const SEND_STATUSES = ["waiting", "sending", "inbox", "sent", "failed", "unsure", "stopped"] as const;
+export const SEND_WHYS = ["signed_out", "permission", "restricted", "picture", "words", "limit", "late", "down", "refused", "unsure"] as const;
+export type SendWhy = (typeof SEND_WHYS)[number];
+export const sendSchema = z.object({
+  id: z.string(),
+  post: z.string(),
+  platform: z.enum(PLATFORMS),
+  status: z.enum(SEND_STATUSES),
+  due: when,
+  /** When it last moved. */
+  at: when.nullable(),
+  link: z.string().nullable(),
+  why: z.enum(SEND_WHYS).nullable(),
+  /** The owner told us it is out. */
+  mine: z.boolean(),
+});
+export type Send = z.infer<typeof sendSchema>;
+
 export const workspaceSchema = z.object({
   v: z.literal(1),
   demo: z.boolean(),
@@ -208,6 +227,11 @@ export const workspaceSchema = z.object({
     name: z.string().default(LOOK_NAME[LOOKS[0]]),
   }),
   accounts: z.record(z.enum(PLATFORMS), z.enum(ACCOUNT_STATUSES)),
+  /** What each connected account is called there, like "@adahomes". */
+  names: z.partialRecord(z.enum(PLATFORMS), z.string()).default({}),
+  /** Platforms that can be connected and sent to right now. Worked out by the server, never saved. */
+  open: z.array(z.enum(PLATFORMS)).default([]),
+  sends: z.array(sendSchema).default([]),
   salesWaiting: z.boolean(),
   tourSeen: z.boolean(),
   /** What the staff may use when they write. */

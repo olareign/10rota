@@ -36,7 +36,7 @@ export function Frame({ home, groups, card, me, under, links, find, news, childr
   const path = usePathname();
   const [menu, setMenu] = useKept("menu", "full");
   const leave = me && !me.email ? "Leave sample" : "Sign out";
-  const here = (href: string) => ((href === home ? path === home : path.startsWith(href)) ? ("page" as const) : undefined);
+  const here = (href: string) => ((href === home ? path === home : path === href || path.startsWith(`${href}/`)) ? ("page" as const) : undefined);
   return (
     <div className="app">
       <a className="skip" href="#main">

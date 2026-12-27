@@ -10,7 +10,7 @@ import { Staffer } from "@/components/app/staffer";
 import { Brand, Shot } from "@/components/ui";
 import { useHere } from "@/lib/workspace";
 
-const SETUP_AT: Record<string, string> = { about: "/app/business", hours: "/app/staff", accounts: "/app/staff" };
+const SETUP_AT: Record<string, string> = { about: "/app/business", hours: "/app/staff", accounts: "/app/staff#accounts" };
 
 const hello = (now: Date) => {
   const h = Number(now.toLocaleString("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: TIME_ZONE }));
@@ -59,7 +59,7 @@ export default function Home() {
             {failed && (
               <p className="note bad">
                 <span>
-                  A post didn’t go out.{" "}
+                  A post needs a look.{" "}
                   <Link className="link" href={`/app/posts/${failed.id}`}>
                     See why
                   </Link>

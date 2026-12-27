@@ -1,5 +1,6 @@
 "use client";
 
+import { PLATFORMS, PLATFORM_NAME, connected } from "@10rota/shared";
 import { CircleUserRound, House, Image as Picture, MessageCircle, Store, UserRound, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -38,7 +39,9 @@ export function Shell({ children }: { children: ReactNode }) {
   const failed = ws?.posts.filter((p) => p.status === "failed") ?? [];
   const news: News[] = [
     ...(me && !me.confirmed ? [{ href: "/confirm", text: "Confirm your email" }] : []),
-    ...failed.map((p) => ({ href: `/app/posts/${p.id}`, text: `“${p.topic}” didn’t go out` })),
+    ...failed.map((p) => ({ href: `/app/posts/${p.id}`, text: `“${p.topic}” needs a look` })),
+    ...(ws ? PLATFORMS.filter((p) => ws.accounts[p] === "expired").map((p) => ({ href: "/app/staff#accounts", text: `${PLATFORM_NAME[p]} has signed you out` })) : []),
+    ...(ws?.posts.filter((p) => p.status === "sent").map((p) => ({ href: `/app/posts/${p.id}`, text: `“${p.topic}” has one tap left` })) ?? []),
     ...(waiting ? [{ href: "/app/posts", text: `${count(waiting, "post is", "posts are")} waiting for you to check` }] : []),
     ...(fresh ? [{ href: "/app/leads", text: `${count(fresh, "new lead", "new leads")} to answer` }] : []),
   ];
@@ -94,10 +97,13 @@ function Preview() {
   const { confirm } = useTalk();
   const again = useSample();
   const [tour, setTour] = useState<"first" | "again" | "done">("first");
+  // Said until there is somewhere a post can really go.
+  const words = ws.demo ? "Sample shop. The people are made up and nothing is sent." : ws.open.length || connected(ws).length ? "" : "Preview. Nothing is sent to your accounts yet.";
   return (
     <>
+      {(words || home) && (
       <div className="preview">
-        <p>{ws.demo ? "Sample shop. The people are made up and nothing is sent." : "Preview. Nothing is sent to your accounts yet."}</p>
+        <p>{words}</p>
         <div>
           {home && (
             <Button look="bare" onClick={() => setTour("again")}>
@@ -119,6 +125,7 @@ function Preview() {
           )}
         </div>
       </div>
+      )}
       {!me.confirmed && (
         <div className="note stopped">
           <span>

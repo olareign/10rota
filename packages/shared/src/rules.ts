@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   CAPTION_MAX,
+  PLATFORM_NAME,
   LEAD_STATUSES,
   PLATFORMS,
   captionSchema,
@@ -18,10 +19,13 @@ import {
   type LeadStatus,
   type Post,
   type PostStatus,
+  type Platform,
+  type Send,
   type Workspace,
 } from "./schema";
 import { answer } from "./helper";
 import { firstPosts, nextIdea } from "./content";
+import { changeSends, connected, placesFor, sendId, sendTime, sendsOf, standing } from "./sends";
 import { readTags, retag, savedTags, tagsSchema } from "./tags";
 
 /* What may happen to a workspace. The server calls `act` inside its transaction, and the screens use the same
@@ -31,13 +35,13 @@ const id = z.string().min(1).max(40);
 /** Everything a person can ask for. The words inside are checked again, with a helpful message, by `act`. */
 export const actionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("post.edit"), id, caption: z.string().max(CAPTION_MAX * 2) }),
-  z.object({ type: z.literal("post.approve"), id, version: z.number().int().positive() }),
+  z.object({ type: z.literal("post.approve"), id, version: z.number().int().positive(), /** Where it goes. Every connected account when left out. */ to: z.array(z.enum(PLATFORMS)).max(PLATFORMS.length).optional() }),
   z.object({ type: z.literal("post.recall"), id }),
   z.object({ type: z.literal("post.another"), id }),
   z.object({ type: z.literal("post.back"), id }),
   z.object({ type: z.literal("post.skip"), id }),
-  z.object({ type: z.literal("post.retry"), id }),
-  z.object({ type: z.literal("post.posted"), id }),
+  z.object({ type: z.literal("post.retry"), id, platform: z.enum(PLATFORMS).optional() }),
+  z.object({ type: z.literal("post.posted"), id, platform: z.enum(PLATFORMS).optional() }),
   z.object({ type: z.literal("lead.move"), id, to: z.enum(LEAD_STATUSES) }),
   z.object({ type: z.literal("lead.reply"), id, text: z.string().max(2000) }),
   z.object({ type: z.literal("staff.pause"), paused: z.boolean() }),
@@ -50,15 +54,14 @@ export const actionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("facts.remove"), id }),
   z.object({ type: z.literal("voice"), tone: z.string().max(40), never: z.string().max(400) }),
   z.object({ type: z.literal("tags"), tags: z.string().max(400) }),
-  z.object({ type: z.literal("account.set"), platform: z.enum(PLATFORMS), on: z.boolean() }),
   z.object({ type: z.literal("sales.wait") }),
   z.object({ type: z.literal("tour.seen") }),
   z.object({ type: z.literal("ask"), text: z.string().max(1000) }),
-]);
+], "This page is out of date. Refresh it, then try again.");
 export type Action = z.infer<typeof actionSchema>;
 
 /** Anything that leaves 10rota in the business's name waits until we know whose email it is. */
-export const needsEmail = (a: Action) => ["post.approve", "post.retry", "post.posted", "lead.reply", "account.set"].includes(a.type);
+export const needsEmail = (a: Action) => ["post.approve", "post.retry", "post.posted", "lead.reply"].includes(a.type);
 
 export type Result = { ok: true; ws: Workspace; said: string } | { ok: false; error: string };
 
@@ -118,6 +121,12 @@ export function act(ws: Workspace, a: Action, now: Date): Result {
   const move = (p: Post, to: PostStatus, more: Partial<Post> = {}) =>
     canMovePost(p.status, to) ? { status: to, ...more } : "This post has already moved on.";
 
+  const busy = (id: string) => ws.sends.some((s) => s.post === id && s.status === "sending");
+  const BUSY = "It’s going out right now. Give it a moment.";
+  /** Calls off whatever hasn't gone yet. */
+  const callOff = (r: Result, id: string, which: Send["status"][] = ["waiting"]): Result =>
+    r.ok ? { ...r, ws: { ...r.ws, sends: r.ws.sends.map((s) => (s.post === id && which.includes(s.status) ? { ...s, status: "stopped" as const } : s)) } } : r;
+
   if (ws.stopped && a.type !== "tour.seen") return no("This account is stopped, so nothing can be changed. Please contact 10rota.");
   switch (a.type) {
     case "post.edit": {
@@ -125,7 +134,9 @@ export function act(ws: Workspace, a: Action, now: Date): Result {
       if (!words.success) return no(words.error.issues[0]?.message ?? "Check the words.");
       const post = ws.posts.find((p) => p.id === a.id);
       if (post?.caption === words.data) return { ok: true, ws, said: "No changes to save." };
-      return changePost(
+      if (busy(a.id)) return no(BUSY);
+      if (sendsOf(ws, a.id).some((s) => s.status === "unsure")) return no("Say if it went out first. Then you can change the words.");
+      return callOff(changePost(
         a.id,
         (p) =>
           p.status === "review" || canMovePost(p.status, "review")
@@ -133,23 +144,45 @@ export function act(ws: Workspace, a: Action, now: Date): Result {
             : "This post can’t be changed any more.",
         "You changed the words",
         "Your changes are saved.",
-      );
+      ), a.id, ["waiting", "failed"]);
     }
     case "post.approve": {
       const post = ws.posts.find((p) => p.id === a.id);
-      // A second tap is not a second approval.
-      if (post && post.approvedVersion === a.version) return { ok: true, ws, said: "Already approved." };
+      const gone = a.to?.find((p) => ws.accounts[p] !== "on");
+      if (gone) return no(`${PLATFORM_NAME[gone]} isn’t connected any more. Check where it goes.`);
+      const had = (p: Platform) => sendsOf(ws, a.id).some((s) => s.platform === p);
+      // A second tap is not a second approval. It can still add a place the post wasn't going to.
+      const again = post && post.approvedVersion === a.version;
+      const to = placesFor(ws, a.id).filter((p) => (again ? a.to?.includes(p) && !had(p) : (a.to?.includes(p) ?? true)));
+      if (again && (post.status !== "approved" || !to.length)) return { ok: true, ws, said: "Already approved." };
       if (post && post.version !== a.version) return no("This post has changed. Read it again before you approve it.");
       if (post?.status === "review" && freePostsLeft(ws) === 0) return no("You’ve used your free posts. Plans open soon.");
-      return changePost(a.id, (p) => move(p, "approved", { approvedVersion: p.version, change: null }), "You approved it", "Approved.");
+      // With no account connected it is still theirs to share, so nothing has to be chosen.
+      if (!again && connected(ws).length && !to.length) return no("Choose where it goes first, or skip it.");
+      const done = changePost(
+        a.id,
+        (p) => {
+          const time = to.length ? { goesOut: sendTime(p, now) } : {};
+          return again ? time : move(p, "approved", { approvedVersion: p.version, change: null, ...time });
+        },
+        again ? `You added ${to.map((p) => PLATFORM_NAME[p]).join(" and ")}` : "You approved it",
+        again ? "Added." : "Approved.",
+      );
+      if (!done.ok) return done;
+      const due = done.ws.posts.find((p) => p.id === a.id)!.goesOut;
+      // One for each place, made once. Approving again after a change uses the same one, so it can never go twice.
+      const sends: Send[] = to.map((platform) => ({ id: sendId(a.id, platform), post: a.id, platform, status: "waiting", due, at: null, link: null, why: null, mine: false }));
+      return { ...done, ws: { ...done.ws, sends: [...ws.sends.filter((s) => !sends.some((n) => n.id === s.id)), ...sends] } };
     }
     case "post.recall":
-      return changePost(
+      if (busy(a.id)) return no(BUSY);
+      if (sendsOf(ws, a.id).some((s) => s.status !== "waiting" && s.status !== "failed")) return no("This post has already gone out.");
+      return callOff(changePost(
         a.id,
         (p) => (p.status === "approved" ? { status: "review", approvedVersion: null } : "This post has already gone out."),
         "You took back the approval",
         "Back in review.",
-      );
+      ), a.id, ["waiting", "failed"]);
     case "post.another":
       return changePost(
         a.id,
@@ -168,17 +201,36 @@ export function act(ws: Workspace, a: Action, now: Date): Result {
         "You put the earlier words back",
         "It’s back how it was.",
       );
-    case "post.skip":
-      return changePost(a.id, (p) => move(p, "skipped"), "You skipped it", "Skipped.");
-    case "post.retry":
+    case "post.skip": {
+      const out = sendsOf(ws, a.id).filter((s) => s.status === "sent" || s.status === "inbox");
+      const post = ws.posts.find((p) => p.id === a.id);
+      // Part of it is out. Only the part that didn't go is left.
+      if ((post?.status === "failed" || post?.status === "review") && out.length) return callOff(changePost(a.id, (p) => ({ status: standing({ ...p, status: "approved" }, out), change: null }), "You left the rest", "Left as it is."), a.id, ["failed", "unsure"]);
+      return callOff(changePost(a.id, (p) => move(p, "skipped"), "You skipped it", "Skipped."), a.id, ["waiting", "failed", "unsure"]);
+    }
+    case "post.retry": {
+      const stuck = sendsOf(ws, a.id).filter((s) => (s.status === "failed" || (s.status === "unsure" && a.platform)) && (!a.platform || s.platform === a.platform));
+      if (stuck.length) {
+        const out = stuck.find((s) => ws.accounts[s.platform] !== "on");
+        if (out) return no(`Connect ${PLATFORM_NAME[out.platform]} first.`);
+        return { ok: true, said: "I’ll send it now.", ws: changeSends(ws, a.id, (s) => (stuck.includes(s) ? { status: "waiting", due: at, why: null, link: null } : null), now, "You asked to try again") };
+      }
+      if (sendsOf(ws, a.id).length) return no("This post doesn’t need another try.");
       return changePost(
         a.id,
         (p) => (p.status === "failed" ? { status: "approved", problem: null } : "This post doesn’t need another try."),
         "You asked to try again",
         "We’ll try again.",
       );
-    case "post.posted":
+    }
+    case "post.posted": {
+      if (busy(a.id)) return no(BUSY);
+      const there = sendsOf(ws, a.id).filter((s) => s.status !== "sent" && (!a.platform || s.platform === a.platform));
+      if (a.platform && !there.length) return sendsOf(ws, a.id).some((s) => s.platform === a.platform) ? { ok: true, ws, said: "Already marked." } : no("There’s nothing to mark there.");
+      if (there.length)
+        return { ok: true, said: "Marked as posted.", ws: changeSends(ws, a.id, (s) => (there.includes(s) ? { status: "sent", at, why: null, mine: true } : null), now, a.platform ? `You said it’s on ${PLATFORM_NAME[a.platform]}` : "You marked it as posted") };
       return changePost(a.id, (p) => move(p, "published", { problem: null }), "You marked it as posted", "Marked as posted.");
+    }
     case "lead.move": {
       const lead = ws.leads.find((l) => l.id === a.id);
       if (!lead) return no("That lead is no longer here.");
@@ -263,12 +315,6 @@ export function act(ws: Workspace, a: Action, now: Date): Result {
       });
       return { ok: true, said: "Hashtags saved.", ws: { ...ws, posts, knows: { ...ws.knows, tags } } };
     }
-    case "account.set":
-      return {
-        ok: true,
-        said: a.on ? "Connected." : "Disconnected.",
-        ws: { ...ws, accounts: { ...ws.accounts, [a.platform]: a.on ? "on" : "off" } },
-      };
     case "sales.wait":
       return { ok: true, said: "You’re on the waiting list.", ws: { ...ws, salesWaiting: true } };
     case "tour.seen":

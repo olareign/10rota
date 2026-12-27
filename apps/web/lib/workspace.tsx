@@ -114,6 +114,25 @@ export function WorkspaceProvider({ first, me, at, children }: { first: Workspac
     });
   }, [due, making, take, router]);
 
+  // While a post is on its way, look again every few seconds. It stops by itself, so a page left open doesn't ask forever.
+  const next = Math.min(...ws.sends.map((s) => (s.status === "sending" ? 0 : s.status === "waiting" ? Date.parse(s.due) : Infinity)));
+  useEffect(() => {
+    const wait = Math.max(0, next - Date.now());
+    if (wait > 24 * 60 * MINUTE) return;
+    let left = 60;
+    let look: ReturnType<typeof setInterval>;
+    const start = setTimeout(() => {
+      look = setInterval(() => {
+        if (document.visibilityState === "visible") router.refresh();
+        if (!--left) clearInterval(look);
+      }, 5000);
+    }, wait);
+    return () => {
+      clearTimeout(start);
+      clearInterval(look);
+    };
+  }, [next, router]);
+
   const here = useMemo(() => ({ ws, me, now, send, write, photo, making }), [ws, me, now, send, write, photo, making]);
   return <Place value={here}>{children}</Place>;
 }

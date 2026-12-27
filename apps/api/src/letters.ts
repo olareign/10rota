@@ -71,5 +71,21 @@ export const writingLimitLetter = (web: string, spent: string, limit: string) =>
     end: "You can change the limit there. We send this once for each limit.",
   });
 
+export const accountOutLetter = (web: string, name: string, platform: string, account: string) =>
+  letter(`${platform} has signed you out`, web, {
+    title: `${platform} has signed you out`,
+    lines: [`${hi(name)}. This happens now and then. Your staff can’t post to ${account} until you connect it again.`, "Nothing is lost. A post that missed its time in the last 3 days goes out as soon as you’re back."],
+    button: { text: `Connect ${platform}`, link: `${web}/app/staff` },
+    end: "We send this once. If you’d rather not post there, there’s nothing to do.",
+  });
+
+export const postProblemLetter = (web: string, name: string, post: string, { title, text }: { title: string; text: string }) =>
+  letter(title, web, {
+    title,
+    lines: [`${hi(name)}. ${text}`],
+    button: { text: "Open the post", link: `${web}/app/posts/${post}` },
+    end: "We never post the same thing twice.",
+  });
+
 /** Enough of the address to recognise, not enough to give it away. */
 const hide = (email: string) => email.replace(/^(.).*(@.*)$/, "$1•••$2");

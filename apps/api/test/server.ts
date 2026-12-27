@@ -6,9 +6,12 @@ import type { AddressInfo } from "node:net";
 import { localDb } from "../local-db.mjs";
 // @ts-expect-error The pretend writer `pnpm dev` uses, for its rules about shapes.
 import { badShape } from "../../../scripts/writer.mjs";
+// @ts-expect-error The pretend platforms `pnpm dev` uses.
+import { platforms } from "../../../scripts/platforms.mjs";
 import { start } from "../src/app";
 import { readConfig } from "../src/config";
 import { Db } from "../src/db";
+import { Sender } from "../src/sender";
 import { passwordLink } from "../src/auth";
 import { migrate } from "../src/migrate";
 
@@ -68,12 +71,13 @@ async function pretendClaude() {
 }
 
 /** The real server on a real, empty database. */
-export async function server({ limits = "off", emails = true, writing = false }: { limits?: "on" | "off"; emails?: boolean; writing?: boolean } = {}) {
+export async function server({ limits = "off", emails = true, writing = false, accounts = false }: { limits?: "on" | "off"; emails?: boolean; writing?: boolean; accounts?: boolean } = {}) {
   const post = await postbox();
   const claude = await pretendClaude();
+  const outside = await platforms();
   const local = await localDb();
   await migrate(local.url);
-  const config = { ...readConfig({ NODE_ENV: "test", DATABASE_URL: local.url, WEB_KEY, WEB_URL: "http://web.test", RATE_LIMITS: limits, ...(emails && { RESEND_API_KEY: "re_test", RESEND_FROM: "10rota <hello@10rota.test>", RESEND_URL: post.url }), ...(writing && { ANTHROPIC_API_KEY: "test", ANTHROPIC_URL: claude.url }) }), PORT: 0 };
+  const config = { ...readConfig({ NODE_ENV: "test", DATABASE_URL: local.url, WEB_KEY, WEB_URL: "http://web.test", RATE_LIMITS: limits, SEND_EVERY: "0", ...(accounts && { ...outside.env, TOKENS_KEY: "ab".repeat(32) }), ...(emails && { RESEND_API_KEY: "re_test", RESEND_FROM: "10rota <hello@10rota.test>", RESEND_URL: post.url }), ...(writing && { ANTHROPIC_API_KEY: "test", ANTHROPIC_URL: claude.url }) }), PORT: 0 };
   const app = await start(config);
   const base = `http://127.0.0.1:${(app.getHttpServer().address() as AddressInfo).port}`;
   const db = app.get(Db);
@@ -114,7 +118,21 @@ export async function server({ limits = "off", emails = true, writing = false }:
     await app.close();
     post.close();
     claude.close();
+    outside.close();
     await local.stop();
   };
-  return { url: local.url as string, base, db, post, claude: claude.box, write, code, confirm, call, signUp, act, open, admin, overview, stop };
+  /** Connects an account the way an owner does, through the platform's own page. */
+  const connect = async (token: string, platform: string) => {
+    const { body } = await call("POST", `/accounts/${platform}/connect`, { token, body: {} });
+    return call("POST", `/accounts/${platform}/finish`, { token, body: await outside.allow(body.url) });
+  };
+  const sender = app.get(Sender);
+  /** Lets time pass for everything that is waiting to be looked at, then has the sender look. */
+  const send = async (looks = 8) => {
+    for (let i = 0; i < looks; i++) {
+      await db.pool.query("update sends set due_at = least(due_at, now()), next_at = least(next_at, now())");
+      await sender.tick();
+    }
+  };
+  return { outside, connect, sender, send, url: local.url as string, base, db, post, claude: claude.box, write, code, confirm, call, signUp, act, open, admin, overview, stop };
 }

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Action } from "./rules";
-import type { Kind } from "./schema";
+import { PLATFORMS, type Kind, type Platform, type SendWhy } from "./schema";
 
 /* What the admin side can ask for and gets back. It shows how the product is used, never the words of a post, a lead or
    a chat. */
@@ -97,14 +97,13 @@ export const DID: Record<Action["type"], string> = {
   "facts.remove": "Removed a fact",
   voice: "Chose how they sound",
   tags: "Changed their hashtags",
-  "account.set": "Connected or disconnected an account",
   "sales.wait": "Joined the waiting list for the sales manager",
   "tour.seen": "",
   ask: "",
 };
 
 /** What earlier versions wrote, still shown in words. */
-export const DID_BEFORE: Record<string, string> = { "business.sells": "Said what they sell" };
+export const DID_BEFORE: Record<string, string> = { "business.sells": "Said what they sell", "account.set": "Connected or disconnected an account" };
 /** What the staff wrote, and what was done with photos. */
 export const DID_ALSO: Record<string, string> = {
   "write.change": "Asked their staff to change a post",
@@ -114,9 +113,15 @@ export const DID_ALSO: Record<string, string> = {
   "write.site": "Had their website read",
   "photo.add": "Added a photo",
   "photo.remove": "Removed a photo",
+  "account.on": "Connected an account",
+  "account.off": "Disconnected an account",
+  "send.sent": "A post went out",
+  "send.inbox": "A post reached their TikTok inbox",
+  "send.failed": "A post didn’t go out",
+  "send.unsure": "We lost track of a post while sending it",
 };
 
-export const EMAIL_NAME = { code: "Code to confirm their email", reset: "Link to choose a new password", password_changed: "Notice that their password changed", email_changed: "Notice that their email changed", writing_limit: "Warning about the writing limit" } as const;
+export const EMAIL_NAME = { code: "Code to confirm their email", reset: "Link to choose a new password", password_changed: "Notice that their password changed", email_changed: "Notice that their email changed", writing_limit: "Warning about the writing limit", post_problem: "A post that needs them", account_out: "An account that signed them out" } as const;
 export type EmailKind = keyof typeof EMAIL_NAME;
 export type EmailRow = { at: string; kind: EmailKind; status: "sending" | "sent" | "failed" };
 
@@ -141,6 +146,7 @@ export type BusinessRow = {
   waitingSince: string | null;
   contacted: boolean;
   forgotPassword: boolean;
+  accounts: Platform[];
 };
 export type HistoryRow = { id: string; at: string; who: string; business: string | null; text: string };
 export type BusinessDetail = BusinessRow & { activity: { at: string; text: string }[]; history: HistoryRow[]; emails: EmailRow[] };
@@ -152,5 +158,43 @@ export type Overview = {
   samplesToday: number;
   emailsOn: boolean;
   writing: WritingState;
-  attention: { unwritten: number; waiting: number; password: number; used_up: number; emails: number };
+  attention: { accounts: number; unwritten: number; waiting: number; password: number; used_up: number; emails: number };
 };
+
+/* ── Connected accounts ──────────────────────────────────────────────────────────────────────────────────────────── */
+export const ACCOUNT_FILTERS = { look: "Needs a look", all: "All accounts" } as const;
+export const ACCOUNT_SORTS = { newest: "Newest first", name: "By name" } as const;
+export const accountQuery = z.object({
+  search,
+  page,
+  filter: z.enum(Object.keys(ACCOUNT_FILTERS) as [keyof typeof ACCOUNT_FILTERS]).default("look"),
+  sort: z.enum(Object.keys(ACCOUNT_SORTS) as [keyof typeof ACCOUNT_SORTS]).default("newest"),
+});
+/** "no_keys" until the platform's keys are on the server. */
+export type PlatformState = "on" | "off" | "no_keys";
+/** One account, or one post that needs a look. Never the words of the post. */
+export type AccountRow = {
+  id: string;
+  businessId: string;
+  business: string;
+  platform: Platform;
+  name: string;
+  /** "fine" is an account with nothing wrong. */
+  what: "fine" | "signed_out" | "failed" | "unsure";
+  why: SendWhy | null;
+  /** What the platform itself said, for finding the cause. */
+  detail: string | null;
+  at: string;
+  lastPost: string | null;
+  emailed: boolean;
+  /** Whether there is anything on their side to look for. */
+  canCheck: boolean;
+};
+export type AccountsReport = { platforms: { platform: Platform; state: PlatformState; connected: number }[]; list: Page<AccountRow> };
+export const accountActionSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("switch"), platform: z.enum(PLATFORMS), on: z.boolean() }),
+  z.object({ type: z.literal("email"), id: z.string().max(80) }),
+  z.object({ type: z.literal("again"), id: z.string().max(80) }),
+  z.object({ type: z.literal("check"), id: z.string().max(80) }),
+]);
+export type AccountAction = z.infer<typeof accountActionSchema>;

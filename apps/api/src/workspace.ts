@@ -4,8 +4,8 @@ import { z } from "zod";
 import { Db, type Tx } from "./db";
 import { meOf } from "./auth";
 import { For, Me, No, read, type Person } from "./http";
-import { Budget } from "./budget";
 import { load, save } from "./store";
+import { Switches } from "./switches";
 
 export const GONE = "This business is no longer here.";
 
@@ -22,13 +22,13 @@ export async function commit(tx: Tx, person: Person, old: Workspace, now: Worksp
 export class Workspaces {
   constructor(
     @Inject(Db) private readonly db: Db,
-    @Inject(Budget) private readonly budget: Budget,
+    @Inject(Switches) private readonly switches: Switches,
   ) {}
 
   async open(id: string): Promise<Workspace> {
-    const writing = await this.budget.open();
+    const live = await this.switches.now();
     return this.db.business(id, async (tx) => {
-      const ws = await load(tx, id, writing);
+      const ws = await load(tx, id, live);
       if (!ws) throw new No(404, GONE);
       await tx.query("update businesses set seen_at = now() where id = $1 and seen_at < now() - interval '5 minutes'", [id]);
       return ws;
@@ -41,9 +41,9 @@ export class Workspaces {
     const action = read(actionSchema, input);
     if (!person.confirmed && needsEmail(action)) throw new No(403, "Confirm your email first.", "email");
     const key = read(z.uuid("Each change needs its own key."), sentKey);
-    const writing = await this.budget.open();
+    const live = await this.switches.now();
     return this.db.business(id, async (tx) => {
-      const ws = await load(tx, id, writing, true);
+      const ws = await load(tx, id, live, true);
       if (!ws) throw new No(404, GONE);
       const before = await tx.query<{ said: string }>("select said from events where business_id = $1 and key = $2", [id, key]);
       if (before.rows[0]) return { said: before.rows[0].said, ws };
