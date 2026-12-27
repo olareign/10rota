@@ -423,6 +423,7 @@ dialog.tour::backdrop { background: none; }
 .foot { margin-top: 12px; }
 .accounts + .note { margin-top: 6px; }
 .accounts small { overflow-wrap: anywhere; }
+.accounts img { flex: none; }
 .going { border-top: 1px solid var(--line); padding-top: 14px; }
 .going legend { float: left; width: 100%; padding: 0; font-weight: 600; }
 .going legend + * { clear: both; }
