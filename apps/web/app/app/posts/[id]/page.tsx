@@ -1,12 +1,12 @@
 "use client";
 
-import { isOwnPhoto, showDateTime, showWhen } from "@10rota/shared";
+import { isOwnPhoto, showWhen } from "@10rota/shared";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Gone } from "@/components/app/gone";
 import { Head, PageOf } from "@/components/app/page-of";
 import { PostCard, PostNotes } from "@/components/app/post";
-import { Art, PostTag } from "@/components/ui";
+import { PostTag } from "@/components/ui";
 
 export default function PostPage() {
   const { id } = useParams<{ id: string }>();
@@ -24,7 +24,6 @@ export default function PostPage() {
               <div className="stack soft">
                 {post.problem && (
                   <div className="note bad">
-                    <Art name="wrench-screwdriver-32" size={22} />
                     <span>
                       {post.problem}{" "}
                       <Link className="link" href="/app/staff">
@@ -35,7 +34,6 @@ export default function PostPage() {
                 )}
                 {post.status === "approved" && !connected && (
                   <div className="note">
-                    <Art name="send-48" size={22} />
                     <span>
                       <Link className="link" href="/app/staff">
                         Connect an account
@@ -61,7 +59,7 @@ export default function PostPage() {
                     {[...post.history].reverse().map((h, i) => (
                       <li key={i}>
                         {h.text}
-                        <small>{showDateTime(h.at)}</small>
+                        <small>{showWhen(h.at, now)}</small>
                       </li>
                     ))}
                   </ol>

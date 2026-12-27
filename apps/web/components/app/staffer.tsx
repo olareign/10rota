@@ -60,7 +60,6 @@ export function LookForm({ look: first, name: called, save = "Save", onSave }: {
       />
       <Button
         look="go"
-        className="big"
         onClick={() => {
           const ok = staffNameSchema.safeParse(name);
           if (ok.success) return onSave(look, ok.data);

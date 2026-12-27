@@ -14,7 +14,7 @@ export const GettingStarted = () => (
   <section className="steps" id="getting-started" aria-labelledby="steps-title">
     <Ring at="ring-steps" />
     <h2 id="steps-title" data-rv>
-      Getting started takes three steps
+      Getting started
     </h2>
     <ol>
       {STEPS.map((s, i) => (
@@ -48,9 +48,9 @@ export const Compare = () => (
     <Shifts />
     <div data-rv>
       <h2 id="compare-title">
-        AI can write. <span>Someone still has to do the job.</span>
+        What an AI chat leaves for you to do
       </h2>
-      <p>With an AI chat, the rest of the work is yours. With staff, it isn’t.</p>
+      <p>Your staff also find the picture, plan the post and spot who wants to buy.</p>
     </div>
     <table role="table" data-rv>
       <thead role="rowgroup">
@@ -91,7 +91,7 @@ export const Pricing = ({ freePosts }: { freePosts: number }) => (
   <section className="pricing" id="pricing" aria-labelledby="pricing-title">
     <ShiftPath way="down" />
     <div data-rv>
-      <h2 id="pricing-title">Try first. Pay when it helps.</h2>
+      <h2 id="pricing-title">Your first posts are free</h2>
       <p>You’ll always see the price before you pay for anything.</p>
     </div>
     <ul>

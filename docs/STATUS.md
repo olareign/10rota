@@ -16,6 +16,7 @@ cost on the Writing page with the bill in the Claude Console.
 - [x] Sign-up form, optional setup with Skip, sample shop in one tap (`components/app/start-flow.tsx`)
 - [x] Walkthrough, blurred with one button lit, replay from Home (`components/app/tour.tsx`)
 - [x] Home, Posts, Leads, Staff, Ask, Business (`app/app`)
+- [x] The chat window on every page (`components/app/chat.tsx`)
 - [x] Rules with tests (`packages/shared`)
 - [x] Automatic review (`scripts/review.mjs`)
 - [x] Server and database: accounts, sign-in, records, repeated and racing requests (`apps/api`)

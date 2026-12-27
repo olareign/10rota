@@ -5,7 +5,7 @@ import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { List } from "@/components/app/list";
 import { Head, PageOf } from "@/components/app/page-of";
-import { Art, Brand, LEAD_LABEL, LeadTag } from "@/components/ui";
+import { Brand, LEAD_LABEL, LeadTag } from "@/components/ui";
 
 const FILTERS = LEAD_STATUSES.map((s) => ({ label: LEAD_LABEL[s], keep: (l: Lead) => l.status === s }));
 const SORTS = [
@@ -44,7 +44,6 @@ export default function Leads() {
             )}
             empty={
               <div className="empty">
-                <Art name="person-heart-48" size={52} />
                 <h2>No leads yet</h2>
                 <p>Connect an account and people who want to buy will show here, each with a reply ready.</p>
                 <Link className="b go" href="/app/staff">

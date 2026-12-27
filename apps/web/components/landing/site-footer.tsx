@@ -6,9 +6,9 @@ import { Art, Brand, Logo } from "@/components/ui";
 
 const promises = (freePosts: number) => [
   { icon: "star-48", title: `${showPosts(freePosts)} free`, text: "Try it before you pay. No card." },
-  { icon: "shield-checkmark-48", title: "You approve first", text: "Nothing goes out without your yes." },
-  { icon: "clock-alarm-48", title: "Your hours", text: "Staff work when you say, and pause when you say." },
-  { icon: "bot-sparkle-24", title: "Honest AI", text: "Your staff are AI, and they say so when asked." },
+  { icon: "shield-checkmark-48", title: "You approve first", text: "Nothing goes out until you approve it." },
+  { icon: "clock-alarm-48", title: "Your hours", text: "You choose the days and times your staff work." },
+  { icon: "bot-sparkle-24", title: "They say they’re AI", text: "Your staff tell anyone who asks." },
 ];
 
 export const SiteFooter = ({ freePosts }: { freePosts: number }) => (

@@ -7,7 +7,7 @@ import { PageOf } from "@/components/app/page-of";
 import { PostCard, PostNotes } from "@/components/app/post";
 import { SalesManager } from "@/components/app/sales";
 import { Staffer } from "@/components/app/staffer";
-import { Art, Brand, Shot } from "@/components/ui";
+import { Brand, Shot } from "@/components/ui";
 import { useHere } from "@/lib/workspace";
 
 const SETUP_AT: Record<string, string> = { about: "/app/business", hours: "/app/staff", accounts: "/app/staff" };
@@ -48,7 +48,6 @@ export default function Home() {
             </div>
             {ws.social.paused && (
               <p className="note">
-                <Art name="clock-alarm-48" size={22} />
                 <span>
                   {ws.social.name} is paused, so nothing new is made.{" "}
                   <Link className="link" href="/app/staff">
@@ -59,7 +58,6 @@ export default function Home() {
             )}
             {failed && (
               <p className="note bad">
-                <Art name="wrench-screwdriver-32" size={22} />
                 <span>
                   A post didn’t go out.{" "}
                   <Link className="link" href={`/app/posts/${failed.id}`}>
@@ -68,21 +66,18 @@ export default function Home() {
                 </span>
               </p>
             )}
-            <div className="figures four">
-              <Link className="card" href="/app/posts">
-                <Art name="image-48" size={36} />
+            <div className="figures">
+              <Link href="/app/posts">
                 <span>
                   To check<b>{waiting}</b>
                 </span>
               </Link>
-              <Link className="card" href="/app/leads">
-                <Art name="person-heart-48" size={36} />
+              <Link href="/app/leads">
                 <span>
                   New leads<b>{fresh.length}</b>
                 </span>
               </Link>
-              <Link className="card" href="/app/business">
-                <Art name="star-48" size={36} />
+              <Link href="/app/business">
                 <span>
                   Free left
                   <b>
@@ -91,8 +86,7 @@ export default function Home() {
                   </b>
                 </span>
               </Link>
-              <Link className="card" href="/app/posts">
-                <Art name="calendar-48" size={36} />
+              <Link href="/app/posts">
                 <span>
                   Coming up<b>{ws.posts.filter((p) => p.status === "approved").length}</b>
                 </span>
@@ -104,13 +98,12 @@ export default function Home() {
                 <section>
                   <div className="over">
                     <h2>Next post: {post.topic}</h2>
-                    <span className="soft-text small">Planned for {showWhen(post.goesOut, now)}</span>
+                    <span className="soft-text small">{showWhen(post.goesOut, now)}</span>
                   </div>
                   <PostCard key={post.id} post={post} business={ws.business} staff={ws.social} />
                 </section>
               ) : (
                 <section className="card empty">
-                  <Art name="checkmark-circle-48" size={52} />
                   <h2>{making ? `${ws.social.name} is writing your next post` : "Nothing to check"}</h2>
                   <p>{making ? "It will be here in a moment." : "Your next post will appear here when it’s ready."}</p>
                   <Link className="b" href="/app/posts">
@@ -131,7 +124,7 @@ export default function Home() {
                               <b>{p.topic}</b>
                               <small>{showWhen(p.goesOut, now)}</small>
                             </span>
-                            {p.status === "approved" && <Art name="checkmark-circle-48" size={24} />}
+                            {p.status === "approved" && <Check className="tick" aria-label="Approved" />}
                           </Link>
                         </li>
                       ))}
@@ -145,7 +138,6 @@ export default function Home() {
                 {setup.some((s) => !s.done) && (
                   <section className="card">
                     <h2>Finish setting up</h2>
-                    <p className="soft-text small">Do these whenever you like.</p>
                     <ul className="todo">
                       {setup.map((s) => (
                         <li key={s.id}>
@@ -178,10 +170,9 @@ export default function Home() {
                     </Link>
                   </section>
                 ) : (
-                  <section className="card empty">
-                    <Art name="person-heart-48" size={44} />
+                  <section className="card hire">
                     <h2>No new leads</h2>
-                    <p>People who want to buy will show here.</p>
+                    <p className="soft-text">People who want to buy will show here.</p>
                   </section>
                 )}
                 <SalesManager ws={ws} />

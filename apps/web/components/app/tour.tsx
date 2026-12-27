@@ -8,7 +8,7 @@ const STEPS = [
   { at: "posts", title: "All your posts", text: "What’s waiting, what’s planned and what has gone out." },
   { at: "leads", title: "People who want to buy", text: "They land here, each with a reply ready for you." },
   { at: "staff", title: "Your staff", text: "Set their hours, connect your accounts, or pause them." },
-  { at: "ask", title: "Stuck? Ask", text: "Type a question and get an answer straight away." },
+  { at: "ask", title: "Ask anything", text: "Type a question and your staff will answer." },
 ] as const;
 const EDGE = 8;
 

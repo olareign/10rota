@@ -14,7 +14,7 @@ export type Place = { href: string; label: string; icon: LucideIcon; tour?: stri
 export type News = { href: string; text: string };
 type FrameProps = {
   home: string;
-  groups: readonly { label?: string; places: readonly Place[] }[];
+  groups: readonly (readonly Place[])[];
   /** Shown above the bottom of the menu on a wide screen. */
   card?: ReactNode;
   /** null while the records are still on their way. */
@@ -44,9 +44,8 @@ export function Frame({ home, groups, card, me, under, links, find, news, childr
           <Logo />
         </Link>
         <nav className="menu" aria-label="Main">
-          {groups.map(({ label, places }, i) => (
+          {groups.map((places, i) => (
             <div key={i} className="menu-group">
-              {label && <p>{label}</p>}
               {places.map(({ href, label, icon: Icon, tour, waiting, wide }) => (
                 <Link key={href} href={href} data-tour={tour} className={wide ? "wide" : undefined} aria-current={here(href)}>
                   <Icon />

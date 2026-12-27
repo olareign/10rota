@@ -4,7 +4,7 @@ import { KIND_NAME, freePostsLeft, type Action } from "@10rota/shared";
 import { AboutForm, IntroForm } from "@/components/app/about";
 import { Knows } from "@/components/app/knows";
 import { Head, PageOf } from "@/components/app/page-of";
-import { Art, useTalk } from "@/components/ui";
+import { useTalk } from "@/components/ui";
 import type { Answer } from "@/lib/server";
 import { useHere } from "@/lib/workspace";
 
@@ -21,7 +21,7 @@ export default function Business() {
     <PageOf>
       {({ business, ...ws }) => (
         <>
-          <Head title={`What ${ws.social.name} knows`} text="The more you add, the more a post sounds like you." />
+          <Head title={`What ${ws.social.name} knows`} text={`${ws.social.name} writes from what’s on this page.`} />
           <Knows ws={{ business, ...ws }} />
           <header className="head second">
             <h2>Your business</h2>
@@ -42,7 +42,6 @@ export default function Business() {
                 <AboutForm key={business.about + business.website + business.kind} kind={business.kind} about={business.about} website={business.website} site={false} save="Save" onSave={(a) => save({ type: "business.about", ...a })} />
               </section>
               <section className="card hire">
-                <Art name="star-48" size={44} />
                 <h2>Your plan</h2>
                 <p className="soft-text">
                   {freePostsLeft({ business, ...ws })} of {ws.freePosts} free posts left. Plans open soon, and you’ll see the price before you pay for anything.

@@ -38,10 +38,6 @@ export default async function Landing() {
         <TopBar />
         <div className="first">
           <div className="pitch">
-            <span className="badge">
-              <Art name="building-store-24" size={22} />
-              AI staff for your business
-            </span>
             <h1>
               Hire AI staff. <span>You stay the boss.</span>
             </h1>
@@ -120,8 +116,8 @@ export default async function Landing() {
             </div>
           </div>
           <div data-rv="r">
-            <h2>Buyers, handed straight to you</h2>
-            <p>When someone wants to buy, you see what they said and a reply you can send.</p>
+            <h2>When someone wants to buy</h2>
+            <p>You see what they said, with a reply you can send.</p>
           </div>
         </section>
         <GettingStarted />

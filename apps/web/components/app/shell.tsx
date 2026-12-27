@@ -4,8 +4,9 @@ import { CircleUserRound, House, Image as Picture, MessageCircle, Store, UserRou
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { Art, Button, postLabel, useTalk } from "@/components/ui";
+import { Button, postLabel, useTalk } from "@/components/ui";
 import { useHere, useMe, useWorkspace } from "@/lib/workspace";
+import { ChatBox } from "./chat";
 import type { Found } from "./finder";
 import { Frame, type News } from "./frame";
 import { useSample } from "./sample";
@@ -59,22 +60,14 @@ export function Shell({ children }: { children: ReactNode }) {
       news={news}
       find={{ label: "Search posts and leads", look }}
       groups={[
-        { places: [{ href: "/app", label: "Home", icon: House }] },
-        {
-          label: "Work",
-          places: [
-            { href: "/app/posts", label: "Posts", icon: Picture, tour: "posts", waiting },
-            { href: "/app/leads", label: "Leads", icon: Users, tour: "leads", waiting: fresh },
-          ],
-        },
-        {
-          label: "Team",
-          places: [
-            { href: "/app/staff", label: "Staff", icon: UserRound, tour: "staff" },
-            { href: "/app/ask", label: "Ask", icon: MessageCircle, tour: "ask" },
-          ],
-        },
-        { label: "You", places: LINKS.map((l) => ({ ...l, wide: true })).reverse() },
+        [
+          { href: "/app", label: "Home", icon: House },
+          { href: "/app/posts", label: "Posts", icon: Picture, tour: "posts", waiting },
+          { href: "/app/leads", label: "Leads", icon: Users, tour: "leads", waiting: fresh },
+          { href: "/app/staff", label: "Staff", icon: UserRound, tour: "staff" },
+          { href: "/app/ask", label: "Ask", icon: MessageCircle, tour: "ask" },
+        ],
+        LINKS.map((l) => ({ ...l, wide: true })).reverse(),
       ]}
       card={
         ws && (
@@ -90,6 +83,7 @@ export function Shell({ children }: { children: ReactNode }) {
     >
       {ws && <Preview />}
       {children}
+      <ChatBox />
     </Frame>
   );
 }
@@ -127,7 +121,6 @@ function Preview() {
       </div>
       {!me.confirmed && (
         <div className="note stopped">
-          <Art name="mail-48" size={22} />
           <span>
             Confirm your email to start approving posts.{" "}
             <Link className="link" href="/confirm">
@@ -138,7 +131,6 @@ function Preview() {
       )}
       {ws.stopped && (
         <p className="note bad stopped">
-          <Art name="clock-alarm-48" size={22} />
           <span>This account is stopped. You can read everything here, but nothing can be changed. Please contact 10rota.</span>
         </p>
       )}

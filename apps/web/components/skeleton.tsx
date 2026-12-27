@@ -47,9 +47,9 @@ const Panel = () => (
 const BODY: Record<SkeletonKind, React.ReactNode> = {
   home: (
     <>
-      <div className="figures four">
+      <div className="figures">
         {times(4).map((i) => (
-          <div key={i} className="card sk-lines">
+          <div key={i} className="sk-lines">
             <Bar k="mid" />
             <Bar k="big" />
           </div>

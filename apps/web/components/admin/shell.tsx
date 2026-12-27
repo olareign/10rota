@@ -27,7 +27,7 @@ export function AdminShell({ me = null, news = [], waiting, children }: { me?: M
         look: (text) => [...PLACES, ...YOU].filter((p) => p.label.toLowerCase().includes(text.toLowerCase())).map((p) => ({ href: p.href, label: p.label, small: "Page" })),
         all: (text) => `/admin/businesses?search=${encodeURIComponent(text)}`,
       }}
-      groups={[{ places: PLACES.map((p) => (p.href === "/admin/businesses" ? { ...p, waiting } : p)) }, { label: "You", places: YOU.map((p) => ({ ...p, wide: true })) }]}
+      groups={[PLACES.map((p) => (p.href === "/admin/businesses" ? { ...p, waiting } : p)), YOU.map((p) => ({ ...p, wide: true }))]}
     >
       {children}
     </Frame>

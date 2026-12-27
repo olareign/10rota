@@ -6,13 +6,13 @@
   --on: #fff;
   /* The coral person in the logo. */
   --dot: light-dark(#d63f23, #ff8a70);
-  --bg: light-dark(#fffaf8, #2b1c19);
+  --bg: light-dark(#fff, #2b1c19);
   --card: light-dark(#fff, #392622);
-  --tint: light-dark(#fdece7, #4a302a);
-  --line: light-dark(#f3d9d1, #5d3f38);
-  --field: light-dark(#a5877f, #ab8a82);
-  --ink: light-dark(#23110d, #fff4f1);
-  --soft: light-dark(#6a504a, #e2cbc5);
+  --tint: light-dark(#f6f4f2, #432e29);
+  --line: light-dark(#eae6e3, #503a34);
+  --field: light-dark(#928782, #a08b85);
+  --ink: light-dark(#1f1614, #fbf4f2);
+  --soft: light-dark(#655b57, #d6c5c0);
   --say: light-dark(#bf3419, #ffab97);
   --good: light-dark(#0b6b3c, #69dea1);
   --warn: light-dark(#875000, #ffc861);
@@ -26,10 +26,10 @@
   /* The footer stays dark in both themes, a step deeper than the dark page. */
   --deep: light-dark(#23110d, #1d1210);
   --edge: light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.14));
-  --shade: 0 24px 60px light-dark(rgb(150 50 25 / 0.17), rgb(0 0 0 / 0.42));
-  --r: 16px;
+  --shade: 0 16px 48px light-dark(rgb(40 25 20 / 0.14), rgb(0 0 0 / 0.42));
+  --r: 14px;
   --r-s: 10px;
-  --r-l: 24px;
+  --r-l: 20px;
   --ctl-h: 46px;
   --gutter: 40px;
   /* The space at the sides of a signed-in page. */
@@ -43,16 +43,16 @@
 * { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 400 17px/1.55 var(--font), system-ui, sans-serif; overflow-x: clip; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.55 var(--font), system-ui, sans-serif; overflow-x: clip; }
 h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; }
 ul, ol { padding: 0; list-style: none; }
 h1, h2, h3 { font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; text-wrap: balance; }
-h1 { font-size: 32px; }
-h2 { font-size: 21px; }
-h3 { font-size: 17px; letter-spacing: -0.01em; }
+h1 { font-size: 28px; }
+h2 { font-size: 18px; }
+h3 { font-size: 16px; letter-spacing: -0.01em; }
 a { color: inherit; }
 img { display: block; max-width: 100%; }
 button, input, textarea, select { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid var(--say); outline-offset: 2px; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-@media (max-width: 699px) { h1 { font-size: 27px; } }
+@media (max-width: 699px) { h1 { font-size: 25px; } }

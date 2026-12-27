@@ -6,7 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { List } from "@/components/app/list";
 import { Head, PageOf } from "@/components/app/page-of";
-import { Art, PostTag, postLabel } from "@/components/ui";
+import { PostTag, postLabel } from "@/components/ui";
 
 const FILTERS = POST_STATUSES.map((s) => ({ label: postLabel(s), keep: (p: Post) => p.status === s }));
 const SORTS = [
@@ -40,7 +40,6 @@ export default function Posts() {
             )}
             empty={
               <div className="empty">
-                <Art name="image-48" size={52} />
                 <h2>No posts yet</h2>
                 <p>Your social media manager’s posts will appear here.</p>
               </div>

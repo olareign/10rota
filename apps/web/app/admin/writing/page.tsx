@@ -4,7 +4,6 @@ import Link from "next/link";
 import { AdminList } from "@/components/admin/tools";
 import { WritingForm } from "@/components/admin/writing";
 import { Head } from "@/components/app/page-of";
-import { Art } from "@/components/ui";
 import { load } from "@/lib/server";
 
 export const metadata: Metadata = { title: "Writing" };
@@ -21,19 +20,18 @@ export default async function WritingPage({ searchParams }: PageProps<"/admin/wr
   const w = await load<WritingReport>(`/admin/writing?${asked}`, "/app");
   const used = Math.min(100, Math.round(w.spent / (w.settings.monthly * 10_000)));
   const figures = [
-    ["image-48", "Posts written", w.posts],
-    ["edit-32", "Changes asked for", w.changes],
-    ["building-store-24", "Businesses writing", w.businesses],
-    ["shield-checkmark-48", "Didn’t work", w.failed],
+    ["Posts written", w.posts],
+    ["Changes asked for", w.changes],
+    ["Businesses writing", w.businesses],
+    ["Didn’t work", w.failed],
   ] as const;
   return (
     <div className="page">
       <Head title="Writing" text="This month, in every business. What they wrote stays private." />
       {NOTE[w.state] && <p className="note">{NOTE[w.state]}</p>}
-      <div className="figures four">
-        {figures.map(([icon, label, n]) => (
-          <div key={label} className="card">
-            <Art name={icon} size={36} />
+      <div className="figures">
+        {figures.map(([label, n]) => (
+          <div key={label}>
             <span>
               {label}
               <b>{n}</b>

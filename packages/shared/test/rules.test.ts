@@ -10,7 +10,7 @@ import {
   nextIdea,
   nextToReview,
   setupLeft,
-  showDateTime,
+  showClock, showDateTime, showDays,
   showTimeLeft,
   showWhen,
   signUpSchema,
@@ -157,6 +157,12 @@ describe("records and dates", () => {
   it("shows dates in the business's time zone", () => {
     expect(showDateTime("2026-10-27T08:12:00Z")).toBe("27 Oct 2026, 9:12 AM WAT");
     expect(showWhen("2026-12-26T23:30:00Z", now)).toBe("Tomorrow, 12:30 AM");
+    expect(showWhen("2026-12-27T16:00:00Z", now)).toBe("Tomorrow, 5 PM");
+    expect(showWhen("2026-12-29T16:00:00Z", now)).toBe("Tuesday, 5 PM");
+    expect(showWhen("2026-12-22T16:00:00Z", now)).toBe("Tue 22 Dec, 5 PM");
+    expect(showWhen("2027-01-04T16:00:00Z", now)).toBe("4 Jan 2027, 5 PM");
+    expect([[1, 2, 3, 4, 5], [0, 1, 2, 3, 4, 5, 6], [1, 3, 5], [0, 6], [2], [0, 5, 6]].map(showDays)).toEqual(["Mon to Fri", "Every day", "Mon, Wed and Fri", "Sat and Sun", "Tue", "Fri to Sun"]);
+    expect([showClock("09:00"), showClock("00:30"), showClock("17:00")]).toEqual(["9 AM", "12:30 AM", "5 PM"]);
     expect(showTimeLeft("2026-12-26T09:00:00Z", now)).toBe("Time to reply has ended");
   });
   it("checks a sign-up", () => {

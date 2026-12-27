@@ -12,9 +12,8 @@
   .hero { position: relative; isolation: isolate; overflow: clip; }
   .first { display: grid; grid-template-columns: minmax(0, 460px) minmax(0, 1fr); align-items: center; padding-block: 24px 40px; }
   .pitch { position: relative; z-index: 3; }
-  .badge { display: inline-flex; align-items: center; gap: 9px; padding: 8px 14px 8px 10px; border-radius: 12px; background: var(--tint); color: var(--say); font-weight: 600; font-size: 15px; }
-  .pitch h1 { font-size: clamp(38px, 4.300vw, 56px); line-height: 1.12; letter-spacing: -0.035em; margin-block: 24px 18px; }
-  .pitch h1 span { display: block; color: var(--say); }
+  .pitch h1 { font-size: clamp(38px, 4.300vw, 56px); line-height: 1.12; letter-spacing: -0.035em; margin-block: 0 18px; }
+  .pitch h1 span { display: block; }
   .pitch > p { font-size: 19px; line-height: 1.6; color: var(--soft); max-width: 390px; }
   .pitch .acts { margin-top: 28px; }
   .b.big { min-height: 56px; padding-inline: 22px; }
@@ -161,7 +160,6 @@
   .steps li p { color: var(--soft); max-width: 32ch; }
 
   .compare { padding-block: 0 120px; }
-  .compare h2 span { display: block; color: var(--say); }
   .compare table { width: 100%; margin-top: 40px; border-spacing: 0; background: var(--card); border-radius: var(--r-l); box-shadow: inset 0 0 0 1px var(--line); text-align: left; }
   .compare :is(th, td) { padding: 24px 28px; vertical-align: top; font-weight: 400; }
   .compare tr > * + * { border-left: 1px solid var(--line); }

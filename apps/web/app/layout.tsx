@@ -1,11 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import { Figtree } from "next/font/google";
 import { TalkProvider } from "@/components/ui";
 import "@/styles/tokens.css";
 import "@/styles/motion.css";
 import "@/styles/ui.css";
 
-const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font", display: "swap" });
+const font = Figtree({ subsets: ["latin", "latin-ext"], variable: "--font", display: "swap" });
 
 export const metadata: Metadata = {
   title: { default: "10rota: hire AI staff for your business", template: "%s | 10rota" },
@@ -18,7 +18,7 @@ const THEME = `try{var t=localStorage.getItem("10rota.theme")}catch(e){}document
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={jakarta.variable} suppressHydrationWarning>
+    <html lang="en" className={font.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME }} />
       </head>

@@ -25,7 +25,7 @@ export default function Staff() {
     <PageOf>
       {(ws) => (
         <>
-          <Head title="Your staff" text="Who works for you, when, and where they post." />
+          <Head title="Your staff" />
           <div className="cols trio">
             <div className="stack">
               <section className="card stack">

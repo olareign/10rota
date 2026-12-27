@@ -48,6 +48,10 @@
 | Photos for posts | Made smaller in the browser (1080 px, 300 kB), kept in the database, seen only by their owner | No file storage needed yet. Move them out when the database nears its free 0.5 GB, about 1,500 photos |
 | No key, switched off, or limit reached | Posts come from the ready-made ideas, as before | Nothing stops working |
 | When Claude declines to write | Another Claude model is tried automatically | Default |
+| Cleaner look | Figtree, white pages, thin lines. Coral only for the main button, the place you are and what needs you. Statuses are words, not pills. No picture icons on numbers | Asked for: simpler, and less like it was made by AI |
+| Dates for owners | "Tomorrow, 5 PM", "Tuesday, 5 PM", "Tue 22 Dec, 5 PM". Admin records keep the full date with the time zone | People don't say minutes, years and time zones |
+| Chat window | The staff member's face opens the same chat on every page, beside Ask in the menu. Phones use Ask in the bottom bar | Asked for. On a phone the face covered buttons |
+| Dropdowns | One rule in `ui.css`: arrow 16 px from the edge. Our own list with a mouse, the phone's own picker by touch | Asked for |
 
 ## Open questions
 - Prices and AI budget.

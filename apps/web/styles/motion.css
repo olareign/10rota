@@ -8,7 +8,7 @@
   --scene: 900ms;
   --scene-step: 110ms;
   --scene-ease: cubic-bezier(0.45, 0, 0.2, 1);
-  --sk: light-dark(#f6e6e1, #38211d);
+  --sk: light-dark(#efecea, #3f2b26);
   --sk-shine: light-dark(rgb(255 255 255 / 0.8), rgb(255 190 172 / 0.13));
 }
 @keyframes soft-in { from { opacity: 0; transform: translateY(10px); } }

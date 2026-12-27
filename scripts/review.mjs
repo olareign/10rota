@@ -263,7 +263,7 @@ const flows = [
     await shot(page, "onboard-4-staff", true);
     await tap("See my first post");
     await page.waitForURL("**/app");
-    for (const [i, title] of ["Your first post is ready", "All your posts", "People who want to buy", "Your staff", "Stuck? Ask"].entries()) {
+    for (const [i, title] of ["Your first post is ready", "All your posts", "People who want to buy", "Your staff", "Ask anything"].entries()) {
       await page.getByRole("heading", { name: title }).waitFor();
       await page.waitForTimeout(450);
       const fits = await page.evaluate(() => {
@@ -368,6 +368,38 @@ const flows = [
     await page.getByLabel("Your message").fill("Will you post without me?");
     await tap("Send");
     await see("Nothing goes out until you approve it. If you change");
+  }),
+  flow("Chat window: opens on any page, keeps its place, closes with Escape", {}, async ({ page, see }) => {
+    await sample(page);
+    await page.goto(`${URL}/app/posts`);
+    const face = page.getByRole("button", { name: "Chat with Amara" });
+    const box = page.getByRole("dialog", { name: "Chat with Amara" });
+    await face.click();
+    await box.getByLabel("Your message").fill("half typed");
+    is(await box.getByLabel("Your message").evaluate((e) => e === document.activeElement), "The message box isn’t ready to type in");
+    await page.keyboard.press("Escape");
+    await box.waitFor({ state: "hidden" });
+    await face.click();
+    is((await box.getByLabel("Your message").inputValue()) === "half typed", "Closing the chat lost what was typed");
+    await box.getByRole("button", { name: "Make one about delivery" }).click();
+    await see("Free delivery in Lagos");
+    await shot(page, "chat-window", true);
+    await box.locator(".new-post").last().click();
+    await page.waitForURL("**/app/posts/*");
+    await box.waitFor({ state: "detached" });
+    await page.goto(`${URL}/app/ask`);
+    await page.getByLabel("Your message").waitFor();
+    is((await face.count()) === 0, "The chat shows twice on its own page");
+  }),
+  flow("Dropdowns: room around the arrow, and our own list opens", {}, async ({ page }) => {
+    await sample(page);
+    await page.goto(`${URL}/app/posts`);
+    const show = page.getByLabel("Show", { exact: true });
+    is(await show.evaluate((e) => parseFloat(getComputedStyle(e).paddingRight) >= 40), "The arrow has no room beside it");
+    await show.click();
+    await shot(page, "dropdown");
+    await page.getByRole("option", { name: "Published" }).click();
+    is((await page.locator(".rows > li").count()) === 1, "Choosing from the list didn’t filter it");
   }),
   flow("Sample never signs you out without asking, and your business is kept", {}, async ({ page, see, tap }) => {
     const who = await join(page, "Real Shop");
