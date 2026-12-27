@@ -23,13 +23,14 @@ export default function Posts() {
           <Head title="Posts" />
           <List
             what="posts"
+            grid
             items={ws.posts}
             words={(p) => `${p.topic} ${p.caption}`}
             filters={FILTERS}
             sorts={SORTS}
             row={(p) => (
               <Link className="row" href={`/app/posts/${p.id}`}>
-                <Image className="thumb" src={p.image} alt="" width={112} height={112} />
+                <Image className="thumb" src={p.image} alt="" width={480} height={360} sizes="(max-width: 699px) 50vw, 360px" />
                 <span>
                   <b>{p.topic}</b>
                   <small>{showWhen(p.goesOut, now)}</small>

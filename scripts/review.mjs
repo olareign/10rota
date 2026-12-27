@@ -404,6 +404,51 @@ const flows = [
     await page.getByRole("option", { name: "Published" }).click();
     is((await page.locator(".rows > li").count()) === 1, "Choosing from the list didn’t filter it");
   }),
+  flow("Posts: a list or a grid, kept for next time, and the same posts in both", {}, async ({ page, see }) => {
+    await sample(page);
+    await page.goto(`${URL}/app/posts`);
+    const names = () => page.locator(".rows .row b").allInnerTexts();
+    await page.locator("a.row").first().waitFor();
+    const was = await names();
+    const across = () => page.locator(".rows > li:has(a.row)").evaluateAll((all) => new Set(all.map((e) => Math.round(e.getBoundingClientRect().left))).size);
+    is((await across()) === 1, "The list isn’t one column");
+    await page.getByRole("button", { name: "Grid", exact: true }).click();
+    is((await across()) === 4, "The grid isn’t four across");
+    is((await names()).join() === was.join(), "The grid shows different posts");
+    await shot(page, "posts-grid", true);
+    await page.reload();
+    await page.locator("a.row").first().waitFor();
+    is((await across()) === 4, "The grid wasn’t kept");
+    is((await page.getByRole("button", { name: "Grid", exact: true }).getAttribute("aria-pressed")) === "true", "The button doesn’t say which view is on");
+    for (const [width, columns] of [[768, 2], [390, 2]]) {
+      await page.setViewportSize({ width, height: 900 });
+      is((await across()) === columns, `The grid isn’t ${columns} across at ${width}`);
+      const bad = await inspect(page, width < 700);
+      is(!bad.length, bad.join("; "));
+      await shot(page, `posts-grid-${width}`, true);
+    }
+    await page.getByLabel("Search posts", { exact: true }).fill("zzzz");
+    await see("Nothing matches");
+  }),
+  flow("Menu: collapses, stays that way, and signs out from the bottom", {}, async ({ page, tap }) => {
+    await join(page, "Menu Shop");
+    const wide = () => page.locator(".side-bar").evaluate((e) => Math.round(e.getBoundingClientRect().width));
+    is((await wide()) === 252, "The menu doesn’t start open");
+    await tap("Collapse the menu");
+    is((await wide()) === 96, "The menu didn’t collapse");
+    await page.reload();
+    is((await wide()) === 96, "The menu opened again by itself");
+    const bad = await inspect(page, false);
+    is(!bad.length, bad.join("; "));
+    await shot(page, "menu-collapsed");
+    await tap("Expand the menu");
+    is((await wide()) === 252, "The menu didn’t open again");
+    await shot(page, "menu-open");
+    await page.locator(".side-foot").getByRole("button", { name: "Sign out" }).click();
+    await page.waitForURL(`${URL}/`);
+    await page.goto(`${URL}/app`);
+    await page.waitForURL("**/sign-in");
+  }),
   flow("Sample never signs you out without asking, and your business is kept", {}, async ({ page, see, tap }) => {
     const who = await join(page, "Real Shop");
     await page.goto(URL);
@@ -557,6 +602,8 @@ const flows = [
   flow("Staff: choose a face and a name", {}, async ({ page, see, tap }) => {
     await sample(page);
     await page.goto(`${URL}/app/staff`);
+    await tap("Edit");
+    await shot(page, "staff-face-and-name", true);
     await page.getByRole("radio", { name: "Woman, Zara" }).check();
     await page.getByLabel("Their name").fill("");
     await tap("Save");
@@ -564,6 +611,7 @@ const flows = [
     await page.getByLabel("Their name").fill("Zee");
     await tap("Save");
     await page.locator(".on-duty", { hasText: "Zee" }).waitFor();
+    await page.locator(".profile h2", { hasText: "Zee" }).waitFor();
   }),
   flow("Writing in the sample: ask for a change, put it back, a post made in the chat", { size: "phone" }, async ({ page, see, tap }) => {
     await sample(page);

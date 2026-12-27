@@ -18,7 +18,7 @@ export function HoursForm({ hours, onSave, save = "Save hours" }: { hours: Hours
   return (
     <div className="stack">
       <fieldset className="field" aria-describedby={id + "sum"}>
-        <legend>Working week</legend>
+        <legend className="vh">Working days</legend>
         <div className="week" style={{ "--from": `${down(now.start)}%`, "--to": `${100 - Math.max(down(now.start), down(now.end))}%` } as CSSProperties}>
           {WEEK.map(({ value, label }) => (
             <label key={value}>

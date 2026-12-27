@@ -8,6 +8,7 @@ import { forPosts } from "@/lib/small-photo";
 import { useForm } from "@/lib/use-form";
 import { useHere } from "@/lib/workspace";
 import { Problem } from "./gate";
+import { Part } from "./part";
 import { useDo } from "./use-do";
 
 const TONE_CHOICES = TONES.map((t) => ({ value: t, label: TONE_NAME[t] }));
@@ -18,18 +19,20 @@ export function Knows({ ws }: { ws: Workspace }) {
   // Kept up here, because saving the website draws its box again.
   const [read, setRead] = useState<Read | null>(null);
   return (
-    <div className="cols even">
-      <div className="stack">
+    <>
+      <Part one title="Your website" text={ws.writing ? `${ws.social.name} reads it and lists what’s useful. You check it before it’s used.` : "Leave it empty if you don’t have one."}>
         <Site key={ws.business.website} ws={ws} onRead={setRead} />
         {read && <Found key={read.facts.join()} read={read} onDone={() => setRead(null)} />}
-        <Facts ws={ws} />
-      </div>
-      <div className="stack soft">
-        <Photos ws={ws} />
+      </Part>
+      <Facts ws={ws} />
+      <Photos ws={ws} />
+      <Part title="How you sound" text="The voice of every post.">
         <Voice key={ws.knows.tone + ws.knows.never} tone={ws.knows.tone} never={ws.knows.never} staff={ws.social.name} />
+      </Part>
+      <Part one title="Your hashtags" text="They go on every new post, and on the ones waiting for you." id="hashtags">
         <Tags key={showTags(savedTags(ws))} first={showTags(savedTags(ws))} />
-      </div>
-    </div>
+      </Part>
+    </>
   );
 }
 
@@ -43,7 +46,6 @@ function Site({ ws, onRead }: { ws: Workspace; onRead: (read: Read | null) => vo
   const name = ws.social.name;
   return (
     <form
-      className="card stack"
       noValidate
       onSubmit={async (e) => {
         e.preventDefault();
@@ -87,7 +89,7 @@ function Site({ ws, onRead }: { ws: Workspace; onRead: (read: Read | null) => vo
           </Button>
         </div>
         <p className={error ? "err" : "small soft-text"} id={`${id}-h`} role="status">
-          {error || (!ws.writing ? "Leave it empty if you don’t have one." : busy ? `${name} is reading it. This can take half a minute.` : `${name} reads it and lists what’s useful. You check it before it’s used.`)}
+          {error || (busy && `${name} is reading it. This can take half a minute.`)}
         </p>
       </div>
     </form>
@@ -105,8 +107,8 @@ function Found({ read, onDone }: { read: Read; onDone: () => void }) {
       </p>
     );
   return (
-    <section className="card stack" role="status">
-      <h2>From your website</h2>
+    <section className="tell" role="status">
+      <h3>From your website</h3>
       <p className="soft-text">{read.said}</p>
       <div className="found-facts">
         {read.facts.map((f) => (
@@ -134,14 +136,13 @@ function Facts({ ws }: { ws: Workspace }) {
   const [busy, setBusy] = useState(false);
   const { facts } = ws.knows;
   return (
-    <section className="card" id="facts">
-      <div className="over">
-        <h2>Facts {ws.social.name} can use</h2>
-        <span className="soft-text small">
-          {facts.length} of {FACTS_MAX}
-        </span>
-      </div>
-      {facts.length ? (
+    <Part
+      id="facts"
+      title={`Facts ${ws.social.name} can use`}
+      text="Prices, delivery, opening hours. They are never guessed, so a post leaves them out until you add them."
+      count={`${facts.length} of ${FACTS_MAX}`}
+    >
+      {facts.length > 0 && (
         <ul className="known">
           {facts.map((f) => (
             <li key={f.id}>
@@ -152,11 +153,9 @@ function Facts({ ws }: { ws: Workspace }) {
             </li>
           ))}
         </ul>
-      ) : (
-        <p className="soft-text">Prices, delivery, opening hours. {ws.social.name} never guesses them, so a post leaves them out until you add them.</p>
       )}
       <form
-        className="field fact-new"
+        className="field"
         noValidate
         onSubmit={async (e) => {
           e.preventDefault();
@@ -192,7 +191,7 @@ function Facts({ ws }: { ws: Workspace }) {
           </p>
         )}
       </form>
-    </section>
+    </Part>
   );
 }
 
@@ -223,13 +222,11 @@ function Photos({ ws }: { ws: Workspace }) {
   };
 
   return (
-    <section className="card stack">
-      <div className="over flat">
-        <h2>Your photos</h2>
-        <span className="soft-text small">
-          {ws.photos.length} of {PHOTOS_MAX}
-        </span>
-      </div>
+    <Part
+      title="Your photos"
+      text={ws.demo ? "The sample shop has its own photos. Yours go here when you start free." : `${ws.social.name} picks the best one and writes about what’s in it.`}
+      count={`${ws.photos.length} of ${PHOTOS_MAX}`}
+    >
       <div className="shots">
         {!ws.demo && room > 0 && (
           <button type="button" className="add" disabled={adding > 0} onClick={() => picker.current?.click()}>
@@ -271,8 +268,7 @@ function Photos({ ws }: { ws: Workspace }) {
         }}
       />
       {error && <Problem>{error}</Problem>}
-      <p className="small soft-text">{ws.demo ? "The sample shop has its own photos. Yours go here when you start free." : `${ws.social.name} picks the best one and writes about what’s in it.`}</p>
-    </section>
+    </Part>
   );
 }
 
@@ -286,9 +282,9 @@ function Voice({ tone, never, staff }: { tone: Tone; never: string; staff: strin
     return { ok: true, data: null };
   });
   return (
-    <form className="card stack" {...f.props}>
+    <form className="stack" {...f.props}>
       {f.problem && <Problem>{f.problem}</Problem>}
-      <Picks label="How should you sound?" options={TONE_CHOICES} value={[f.form.tone]} error={f.errors.tone} onChange={([t]) => t && f.set("tone", t)} />
+      <Picks label="Tone" options={TONE_CHOICES} value={[f.form.tone]} error={f.errors.tone} onChange={([t]) => t && f.set("tone", t)} />
       <Input label="Never say" placeholder="cheap, best in town" maxLength={200} hint={`Words ${staff} won’t use. Put a comma between them.`} {...f.text("never")} />
       <Button type="submit" look="go" busy={f.busy}>
         Save
@@ -307,9 +303,9 @@ function Tags({ first }: { first: string }) {
     return { ok: true, data: null };
   });
   return (
-    <form className="card stack" id="hashtags" {...f.props}>
+    <form className="line" {...f.props}>
       {f.problem && <Problem>{f.problem}</Problem>}
-      <Input label="Your hashtags" placeholder="#YourBusiness #Lagos" autoCapitalize="none" maxLength={200} hint="Up to 5. They go on every new post, and on the ones waiting for you." {...f.text("tags")} />
+      <Input label="Your hashtags" placeholder="#YourBusiness #Lagos" autoCapitalize="none" maxLength={200} hint="Up to 5" {...f.text("tags")} />
       <Button type="submit" look="go" busy={f.busy}>
         Save
       </Button>

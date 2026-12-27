@@ -1,7 +1,9 @@
 "use client";
 
+import { LayoutGrid, Rows3 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui";
+import { useKept } from "@/lib/keep";
 
 const PAGE = 8;
 
@@ -14,6 +16,7 @@ export function List<T extends { id: string }>({
   sorts,
   row,
   empty,
+  grid,
 }: {
   what: string;
   items: readonly T[];
@@ -22,11 +25,14 @@ export function List<T extends { id: string }>({
   sorts: readonly { label: string; by: (a: T, b: T) => number }[];
   row: (t: T) => ReactNode;
   empty: ReactNode;
+  /** Rows that start with a picture can be seen as a grid too. The rows are the same; only the CSS changes. */
+  grid?: boolean;
 }) {
   const [text, setText] = useState("");
   const [filter, setFilter] = useState(-1);
   const [sort, setSort] = useState(0);
   const [page, setPage] = useState(0);
+  const [view, setView] = useKept("view", "list");
   if (items.length === 0) return <div className="card">{empty}</div>;
 
   const wanted = text.trim().toLowerCase();
@@ -41,7 +47,7 @@ export function List<T extends { id: string }>({
   };
   return (
     <>
-      <div className="tools">
+      <div className={grid ? "tools viewed" : "tools"}>
         <input type="search" aria-label={`Search ${what}`} placeholder={`Search ${what}`} value={text} onChange={(e) => first(() => setText(e.target.value))} />
         <select aria-label="Show" value={filter} onChange={(e) => first(() => setFilter(+e.target.value))}>
           <option value={-1}>All {what}</option>
@@ -58,9 +64,19 @@ export function List<T extends { id: string }>({
             </option>
           ))}
         </select>
+        {grid && (
+          <div className="views" role="group" aria-label="View">
+            <button type="button" aria-label="List" title="List" aria-pressed={view === "list"} onClick={() => setView("list")}>
+              <Rows3 />
+            </button>
+            <button type="button" aria-label="Grid" title="Grid" aria-pressed={view === "grid"} onClick={() => setView("grid")}>
+              <LayoutGrid />
+            </button>
+          </div>
+        )}
       </div>
       {found.length ? (
-        <ul className="rows">
+        <ul className={grid ? "rows both" : "rows"}>
           {found.slice(at * PAGE, (at + 1) * PAGE).map((t) => (
             <li key={t.id}>{row(t)}</li>
           ))}

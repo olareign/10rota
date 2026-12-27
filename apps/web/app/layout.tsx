@@ -13,8 +13,8 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
 
-/* Sets the theme before the first paint, so the page never flashes the wrong one. */
-const THEME = `try{var t=localStorage.getItem("10rota.theme")}catch(e){}document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light")`;
+/* Sets the theme, the menu and the view before the first paint, so the page never flashes the wrong one. */
+const THEME = `try{var t=localStorage.getItem("10rota.theme")}catch(e){}document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light");try{["menu","view"].forEach(function(k){var v=localStorage.getItem("10rota."+k);if(v)document.documentElement.dataset[k]=v})}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

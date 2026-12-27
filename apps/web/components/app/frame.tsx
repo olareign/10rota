@@ -1,11 +1,12 @@
 "use client";
 
 import type { Me } from "@10rota/shared";
-import { Bell, ChevronDown, type LucideIcon } from "lucide-react";
+import { Bell, ChevronDown, PanelLeft, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { MouseEvent, ReactNode } from "react";
 import { Logo, ThemeButton } from "@/components/ui";
+import { useKept } from "@/lib/keep";
 import { Finder, type Found } from "./finder";
 import { MyFace } from "./my-face";
 import { SignOut } from "./sign-out";
@@ -33,6 +34,8 @@ const shut = (e: MouseEvent<HTMLElement>) => {
 /** The menu and top bar around every signed-in page, for owners and for admins. */
 export function Frame({ home, groups, card, me, under, links, find, news, children }: FrameProps) {
   const path = usePathname();
+  const [menu, setMenu] = useKept("menu", "full");
+  const leave = me && !me.email ? "Leave sample" : "Sign out";
   const here = (href: string) => ((href === home ? path === home : path.startsWith(href)) ? ("page" as const) : undefined);
   return (
     <div className="app">
@@ -40,10 +43,23 @@ export function Frame({ home, groups, card, me, under, links, find, news, childr
         Skip to the page
       </a>
       <aside className="side-bar">
-        <Link className="brand" href={home} aria-label="10rota, your home page">
-          <Logo />
-        </Link>
-        <nav className="menu" aria-label="Main">
+        <div className="side-top">
+          <Link className="brand" href={home} aria-label="10rota, your home page">
+            <Logo />
+          </Link>
+          <button
+            type="button"
+            className="b icon fold"
+            aria-expanded={menu === "full"}
+            aria-controls="menu"
+            aria-label={menu === "full" ? "Collapse the menu" : "Expand the menu"}
+            title={menu === "full" ? "Collapse the menu" : "Expand the menu"}
+            onClick={() => setMenu(menu === "full" ? "small" : "full")}
+          >
+            <PanelLeft />
+          </button>
+        </div>
+        <nav className="menu" id="menu" aria-label="Main">
           {groups.map((places, i) => (
             <div key={i} className="menu-group">
               {places.map(({ href, label, icon: Icon, tour, waiting, wide }) => (
@@ -61,7 +77,10 @@ export function Frame({ home, groups, card, me, under, links, find, news, childr
             </div>
           ))}
         </nav>
-        {card}
+        <div className="side-foot">
+          {card}
+          {me && <SignOut words={leave} look="plain" />}
+        </div>
       </aside>
       <header className="top-bar">
         <Link className="brand" href={home} aria-label="10rota, your home page">
@@ -116,7 +135,7 @@ export function Frame({ home, groups, card, me, under, links, find, news, childr
             </li>
           ))}
         </ul>
-        <SignOut words={me && !me.email ? "Leave the sample" : "Sign out"} look="plain" />
+        <SignOut words={leave} look="plain" />
       </div>
       <main id="main" className="main">
         {children}

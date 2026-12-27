@@ -125,3 +125,27 @@ a:has(> .logo) { text-decoration: none; justify-self: start; }
   body:has(dialog.box[open]) .b[aria-busy]::after { visibility: hidden; }
 }
 .waiting { opacity: 0.55; transition: opacity 0.2s 0.12s; }
+
+/* A list that can also be a grid. The rows are the same ones, laid out as cards. */
+.tools.viewed { grid-template-columns: minmax(0, 1fr) 190px 190px 98px; }
+.views { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; padding: 1px; border-radius: var(--r-s); box-shadow: inset 0 0 0 1px var(--field); }
+.views button { display: grid; place-items: center; min-height: 44px; padding: 0; border: 0; border-radius: 9px; background: none; color: var(--soft); cursor: pointer; }
+.views button:hover { color: var(--ink); }
+.views svg { width: 20px; height: 20px; }
+:root:not([data-view="grid"]) .views > :first-child, [data-view="grid"] .views > :last-child { background: var(--tint); color: var(--ink); }
+[data-view="grid"] .rows.both { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; background: none; box-shadow: none; border-radius: 0; overflow: visible; }
+[data-view="grid"] .rows.both > li { border: 0; }
+[data-view="grid"] .rows.both .row { grid-template: auto auto 1fr / minmax(0, 1fr); gap: 0; height: 100%; padding: 0 0 14px; align-items: start; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+[data-view="grid"] .rows.both .row:hover { background: var(--tint); }
+[data-view="grid"] .rows.both .row > * { grid-area: auto; margin-inline: 14px; }
+[data-view="grid"] .rows.both .row > :first-child { width: 100%; height: auto; aspect-ratio: 4 / 3; margin: 0 0 12px; border-radius: 0; }
+[data-view="grid"] .rows.both .row > .tag { justify-self: start; margin-top: 8px; }
+[data-view="grid"] .rows.both .row > svg { display: none; }
+@media (max-width: 1099px) { [data-view="grid"] .rows.both { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 899px) {
+  .tools.viewed { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 98px; }
+  .tools.viewed > :first-child { grid-column: 1 / 3; }
+  .tools.viewed > .views { grid-area: 1 / 3; }
+  .tools.viewed > :nth-child(3) { grid-column: 2 / 4; }
+}
+@media (max-width: 699px) { [data-view="grid"] .rows.both { gap: 10px; } }

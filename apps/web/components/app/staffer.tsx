@@ -12,13 +12,13 @@ export const Staffer = ({ look, size = 56, resting }: { look: Look; size?: numbe
   </span>
 );
 
-export function LookForm({ look: first, name: called, save = "Save", onSave }: { look: Look; name: string; save?: string; onSave: (look: Look, name: string) => unknown }) {
+export function LookForm({ look: first, name: called, save = "Save", onSave, onCancel }: { look: Look; name: string; save?: string; onSave: (look: Look, name: string) => unknown; onCancel?: () => void }) {
   const id = useId();
   const [look, setLook] = useState(first);
   const [name, setName] = useState(called);
   const [error, setError] = useState<string>();
   return (
-    <div className="stack">
+    <div className="stack look-form">
       <div className="look-now">
         <Staffer key={look} look={look} size={132} />
         <p>
@@ -58,16 +58,19 @@ export function LookForm({ look: first, name: called, save = "Save", onSave }: {
           setError(undefined);
         }}
       />
-      <Button
-        look="go"
-        onClick={() => {
-          const ok = staffNameSchema.safeParse(name);
-          if (ok.success) return onSave(look, ok.data);
-          setError(ok.error.issues[0]?.message);
-        }}
-      >
-        {save}
-      </Button>
+      <div className={onCancel ? "acts pair" : "acts whole"}>
+        <Button
+          look="go"
+          onClick={() => {
+            const ok = staffNameSchema.safeParse(name);
+            if (ok.success) return onSave(look, ok.data);
+            setError(ok.error.issues[0]?.message);
+          }}
+        >
+          {save}
+        </Button>
+        {onCancel && <Button onClick={onCancel}>Cancel</Button>}
+      </div>
     </div>
   );
 }
