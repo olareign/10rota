@@ -2,6 +2,24 @@
    words in the shape that was asked for. Ask it to "break it" to see what happens when writing fails. */
 import { createServer } from "node:http";
 
+/* The real Claude refuses a shape that uses anything else, so the pretend ones do too.
+   From platform.claude.com, "Structured outputs schema rules", 27 December 2026. */
+const ALLOWED = new Set(["type", "properties", "required", "additionalProperties", "items", "enum", "const", "anyOf", "allOf", "$ref", "$defs", "definitions", "default", "format", "pattern", "minItems", "minLength", "maxLength", "title", "description"]);
+export function badShape(schema) {
+  if (!schema || typeof schema !== "object") return null;
+  const odd = Object.keys(schema).find((k) => !ALLOWED.has(k)) ?? (schema.minItems > 1 ? "minItems" : null);
+  if (odd) return `output_config.format.schema: For '${schema.type}' type, property '${odd}' is not supported`;
+  if (schema.type === "object" && schema.additionalProperties !== false) return "output_config.format.schema: For 'object' type, 'additionalProperties' must be explicitly set to false";
+  if (schema.anyOf && schema.type) return "output_config.format.schema: 'anyOf' can't sit beside 'type'";
+  const inside = [...["properties", "$defs", "definitions"].flatMap((k) => Object.values(schema[k] ?? {})), ...(schema.anyOf ?? []), ...(schema.allOf ?? []), schema.items];
+  for (const part of inside) {
+    const bad = badShape(part);
+    if (bad) return bad;
+  }
+  return null;
+}
+const no = (res, message) => res.writeHead(400, { "content-type": "application/json", "x-should-retry": "false" }).end(JSON.stringify({ type: "error", error: { type: "invalid_request_error", message } }));
+
 const between = (text, tag) => text.match(new RegExp(`<${tag}>\\n([\\s\\S]*?)\\n</${tag}>`))?.[1] ?? "";
 
 function reply(asked) {
@@ -29,9 +47,11 @@ export async function writer(port) {
     req.on("data", (d) => (body += d));
     req.on("end", async () => {
       const asked = JSON.parse(body);
+      const bad = badShape(asked.output_config.format.schema);
+      if (bad) return no(res, bad);
       await new Promise((r) => setTimeout(r, 900));
       if (/break it/i.test(between(JSON.stringify(asked.messages).replaceAll("\\n", "\n"), "owner_asks")))
-        return res.writeHead(400, { "content-type": "application/json" }).end(JSON.stringify({ type: "error", error: { type: "invalid_request_error", message: "The pretend writer was asked to break" } }));
+        return no(res, "The pretend writer was asked to break");
       res.writeHead(200, { "content-type": "application/json" }).end(
         JSON.stringify({ id: "msg_local", type: "message", role: "assistant", model: asked.model, content: [{ type: "text", text: JSON.stringify(reply(asked)) }], stop_reason: "end_turn", stop_sequence: null, usage: { input_tokens: 1900, output_tokens: 1300 } }),
       );

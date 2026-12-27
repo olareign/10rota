@@ -1,6 +1,7 @@
 import Anthropic, { APIConnectionTimeoutError, APIError, APIUserAbortError } from "@anthropic-ai/sdk";
+import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type { Quality } from "@10rota/shared";
-import { z } from "zod";
+import type { z } from "zod";
 
 /* The only file that talks to Claude. It asks for an answer in a fixed shape, and adds up what each try cost. */
 
@@ -60,7 +61,8 @@ export class Claude {
   /** An answer in the shape asked for, or Unwritten. Never anything half right. */
   async ask<T extends z.ZodType>(model: string, { system, content, shape, effort, tools, check }: Asked<T>): Promise<{ answer: z.infer<T>; cost: number }> {
     const signal = AbortSignal.timeout(WAIT);
-    const { $schema: _, ...schema } = z.toJSONSchema(shape);
+    // The library leaves out what Claude refuses in a shape, such as the smallest and largest number.
+    const format = betaZodOutputFormat(shape);
     let cost = 0;
     let wrong = "";
     try {
@@ -74,7 +76,7 @@ export class Claude {
               max_tokens: 6000,
               system,
               messages,
-              output_config: { effort, format: { type: "json_schema", schema } },
+              output_config: { effort, format },
               ...(tools && { tools }),
               // Haiku has nobody to step in for it.
               ...(model !== MODEL.lowest && { fallbacks: "default" as const, betas: [FALLBACK] }),

@@ -4,6 +4,8 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 // @ts-expect-error A plain script shared with `pnpm dev`.
 import { localDb } from "../local-db.mjs";
+// @ts-expect-error The pretend writer `pnpm dev` uses, for its rules about shapes.
+import { badShape } from "../../../scripts/writer.mjs";
 import { start } from "../src/app";
 import { readConfig } from "../src/config";
 import { Db } from "../src/db";
@@ -51,6 +53,8 @@ async function pretendClaude() {
     req.on("end", async () => {
       const asked = JSON.parse(body);
       box.asked.push(asked);
+      const bad: string | null = badShape(asked.output_config.format.schema);
+      if (bad) return res.writeHead(400, { "content-type": "application/json", "x-should-retry": "false" }).end(JSON.stringify({ type: "error", error: { type: "invalid_request_error", message: bad } }));
       const a = (box.answers.length > 1 ? box.answers.shift() : box.answers[0]) ?? {};
       if (a.wait) await new Promise((r) => setTimeout(r, a.wait));
       if (a.status) return res.writeHead(a.status, { "content-type": "application/json", "x-should-retry": "false" }).end(JSON.stringify({ type: "error", error: { type: "invalid_request_error", message: a.error ?? "no" } }));
