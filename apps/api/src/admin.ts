@@ -4,6 +4,7 @@ import {
   DID,
   DID_ALSO,
   DID_BEFORE,
+  PLATFORMS,
   QUALITY,
   adminActionSchema,
   businessQuery,
@@ -25,10 +26,12 @@ import {
 } from "@10rota/shared";
 import { z } from "zod";
 import { LOOK_COUNT } from "./accounts-look";
+import { forget } from "./accounts";
 import { Auth, passwordLink } from "./auth";
 import { Budget, SINCE, SPENT } from "./budget";
 import { CONFIG, type Config } from "./config";
 import { Db, type Tx } from "./db";
+import { DELETIONS_OPEN } from "./deletions-open";
 import { For, Me, No, read, type Person } from "./http";
 
 const USED = "(select count(*)::int from posts p where p.business_id = b.id and p.status in ('approved','sent','published','failed'))";
@@ -86,12 +89,13 @@ export class Admin {
          count(*) filter (where ${ONLY.used_up})::int as used_up,
          count(*) filter (where ${ONLY.emails})::int as emails,
          (${LOOK_COUNT}) as accounts,
+         (select count(*)::int from deletion_requests where ${DELETIONS_OPEN}) as deletions,
          (select count(*)::int from uses where status = 'failed' and kind <> 'photo' and at > now() - interval '1 day') as unwritten,
          (select count(*)::int from businesses d where d.demo and d.created_at > now() - interval '1 day') as "samplesToday"
        ${FROM}`,
     );
-    const { accounts, waiting, password, used_up, emails, unwritten, ...rest } = rows[0];
-    return { ...rest, emailsOn: !!this.config.RESEND_API_KEY, writing: await this.budget.state(), attention: { accounts, unwritten, waiting, password, used_up, emails } };
+    const { deletions, accounts, waiting, password, used_up, emails, unwritten, ...rest } = rows[0];
+    return { ...rest, emailsOn: !!this.config.RESEND_API_KEY, writing: await this.budget.state(), attention: { deletions, accounts, unwritten, waiting, password, used_up, emails } };
   }
 
   async businesses(input: unknown): Promise<Page<BusinessRow>> {
@@ -161,6 +165,7 @@ export class Admin {
           await tx.query("delete from sessions where user_id = $1", [b.user_id]);
           // Nothing of theirs can be posted again, so their accounts' keys are not kept.
           await tx.query("delete from connections where business_id = $1", [id]);
+          for (const p of PLATFORMS) await forget(tx, id, p);
           return done("Removed the business", "Business removed.");
       }
     });

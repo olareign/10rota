@@ -1,6 +1,13 @@
 # Status
 
 ## Built, waiting for the owner's review
+- [x] Asking us to delete everything, on the website or from the account page (`app/delete-my-data`, `components/app/deletion.tsx`)
+- [x] Instagram and Facebook passing on a delete request, and a page to see what was done (`app/meta/delete`, `apps/api/src/deletion.ts`)
+- [x] Admin, Deletions: what is waiting, delete now, turn down (`app/admin/deletions`)
+
+Not checked yet: a request from the real Meta. Remove 10rota from a test account's settings and tap Send Request, once the apps exist.
+
+## Live, waiting for the platforms' keys
 - [x] Connecting and disconnecting Instagram, Facebook and TikTok (`components/app/accounts.tsx`, `apps/api/src/accounts.ts`)
 - [x] Choosing where a post goes, seeing where it is, and what to do when it didn't go (`components/app/going.tsx`)
 - [x] Sending on time, never twice (`apps/api/src/sender.ts`)
@@ -8,8 +15,7 @@
 - [x] Admin, Accounts: who is connected, what needs a look, rest a platform, send again, check, email them (`app/admin/accounts`)
 
 Not checked yet: real posting. All of this was tested against pretend platforms, written from Meta's and TikTok's own pages as they
-were on 27 December 2026. Still needed: apps at Meta and TikTok, their reviews, a page where Meta can ask us to delete someone's
-data, the website's address confirmed at TikTok, and a server that doesn't sleep.
+were on 27 December 2026. Still needed: apps at Meta and TikTok, their reviews, the website's address confirmed at TikTok, and a server that doesn't sleep.
 
 - [x] Asking for a change to a post, and putting it back (`components/app/post.tsx`, `apps/api/src/writing.ts`)
 - [x] Posts written from what the business told us, up to three waiting at a time (`nextToWrite` in `packages/shared/src/write.ts`)
@@ -44,7 +50,7 @@ cost on the Writing page with the bill in the Claude Console.
 ## Not built
 - [ ] Receiving real messages from Instagram and Facebook
 - [ ] Hearing back from Resend when an email bounces
-- [ ] An owner downloading or deleting their own records. An admin can remove a business
+- [ ] An owner downloading their own records
 - [ ] Plans and payment. Waiting for prices
 - [ ] Final terms and privacy wording, from a lawyer
 - [ ] Video, X, the sales manager

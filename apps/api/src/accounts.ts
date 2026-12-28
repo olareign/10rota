@@ -15,6 +15,11 @@ import { GONE, commit } from "./workspace";
 const MINUTES = 15;
 const RAN_OUT = "That sign-in ran out. Connect again.";
 
+/** Wipes what a platform told us about posts that went there. What happened to each stays, so none can go twice, and an unfinished
+    TikTok draft is no longer looked at. */
+export const forget = (tx: Tx, business: string, platform: Platform) =>
+  tx.query("update sends set link = null, outside_id = null, detail = null, next_at = null where business_id = $1 and platform = $2 and status not in ('waiting','sending')", [business, platform]);
+
 /** Connecting and disconnecting the owner's accounts. They sign in on the platform's own page, so we never see a password. */
 @Injectable()
 export class Accounts {
@@ -136,12 +141,13 @@ export class Accounts {
       const old = await tx.query<{ outside_id: string | null }>("select outside_id from connections where business_id = $1 and platform = $2", [id, platform]);
       const name = account?.name ?? ws.names[platform] ?? (platform === "facebook" ? ws.business.name : "@adahomes");
       await tx.query(
-        `insert into connections (business_id, platform, name, outside_id, token, refresh, expires_at, refresh_expires_at) values ($1, $2, $3, $4, $5, $6, $7, $8)
+        `insert into connections (business_id, platform, name, outside_id, token, refresh, expires_at, refresh_expires_at, person_id) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
          on conflict (business_id, platform) do update set name = excluded.name, status = 'on', outside_id = excluded.outside_id, token = excluded.token, refresh = excluded.refresh,
-           expires_at = excluded.expires_at, refresh_expires_at = excluded.refresh_expires_at, connected_at = now(), emailed_at = null`,
-        [id, platform, name, account?.id ?? null, account && this.lock(id, platform, account.token), account?.refresh ? this.lock(id, `${platform}:refresh`, account.refresh) : null, account?.expires ?? null, account?.refreshExpires ?? null],
+           expires_at = excluded.expires_at, refresh_expires_at = excluded.refresh_expires_at, person_id = excluded.person_id, connected_at = now(), emailed_at = null`,
+        [id, platform, name, account?.id ?? null, account && this.lock(id, platform, account.token), account?.refresh ? this.lock(id, `${platform}:refresh`, account.refresh) : null, account?.expires ?? null, account?.refreshExpires ?? null, account?.person ?? null],
       );
       const same = old.rows[0]?.outside_id === (account?.id ?? null);
+      if (old.rows[0] && !same) await forget(tx, id, platform);
       await commit(tx, me, ws, accountOn(ws, platform, name, new Date(), same), { key: randomUUID(), action: "account.on", target: platform, said: `${PLATFORM_NAME[platform]} is connected.` });
       return { name, post };
     });
@@ -159,6 +165,7 @@ export class Accounts {
       const { rows } = await tx.query<{ token: Buffer | null }>("delete from connections where business_id = $1 and platform = $2 returning token", [id, platform]);
       if (!rows[0]) return { said, token: null };
       await commit(tx, me, ws, accountOff(ws, platform, new Date()), { key: randomUUID(), action: "account.off", target: platform, said });
+      await forget(tx, id, platform);
       return { said, token: rows[0].token };
     });
     // It is already gone here. Telling the platform is a courtesy that may fail.

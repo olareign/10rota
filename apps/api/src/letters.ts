@@ -48,6 +48,14 @@ export const resetLetter = (web: string, name: string, link: string) =>
     end: "If you didn’t ask for this, ignore this email. Your password stays the same.",
   });
 
+export const deleteLinkLetter = (web: string, name: string, link: string) =>
+  letter("Delete your 10rota data", web, {
+    title: `${hi(name)}, delete your data?`,
+    lines: ["You asked us to delete your 10rota account. Open this page and say yes, and everything goes for good.", "Nothing is deleted until you do. The button works for a day."],
+    button: { text: "Open the page", link },
+    end: "If you didn’t ask for this, ignore this email. Nothing changes.",
+  });
+
 export const passwordChangedLetter = (web: string, name: string) =>
   letter("Your password was changed", web, {
     title: "Your password was changed",

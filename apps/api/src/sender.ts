@@ -157,6 +157,8 @@ export class Sender implements OnApplicationBootstrap, BeforeApplicationShutdown
   private async tiktok(job: Job, who: Who) {
     // It stopped answering while we handed the draft over, and has no way to look for one.
     if (job.step === "out") return this.finish(job, { status: "unsure", why: "unsure" }, "No answer when the draft was handed over");
+    // Already in their inbox, but we have since forgotten which draft it was. There is nothing to look at, and no second one to send.
+    if (!job.outsideId && job.status === "inbox") return this.wait(job, null);
     if (!job.outsideId) {
       await this.keep(job, { step: "out" });
       job.asking = true;

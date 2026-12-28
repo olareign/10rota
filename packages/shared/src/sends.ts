@@ -65,11 +65,11 @@ export function accountOn(ws: Workspace, platform: Platform, name: string, now: 
       next = changeSends(next, s.post, (x) => (x.id === s.id ? { status: "waiting", due: now.toISOString(), why: null } : null), now, `${PLATFORM_NAME[platform]} is connected again, so it goes now`);
   return next;
 }
-/** The owner disconnected it. Anything still waiting to go there is called off. */
-export function accountOff(ws: Workspace, platform: Platform, now: Date): Workspace {
+/** It is disconnected. Anything still waiting to go there is called off. */
+export function accountOff(ws: Workspace, platform: Platform, now: Date, note = `You disconnected ${PLATFORM_NAME[platform]}, so it won’t go there`): Workspace {
   const { [platform]: _, ...names } = ws.names;
   let next: Workspace = { ...ws, accounts: { ...ws.accounts, [platform]: "off" }, names };
-  for (const s of ws.sends) if (s.platform === platform && s.status === "waiting") next = changeSends(next, s.post, (x) => (x.id === s.id ? { status: "stopped" } : null), now, `You disconnected ${PLATFORM_NAME[platform]}, so it won’t go there`);
+  for (const s of ws.sends) if (s.platform === platform && s.status === "waiting") next = changeSends(next, s.post, (x) => (x.id === s.id ? { status: "stopped" } : null), now, note);
   return next;
 }
 

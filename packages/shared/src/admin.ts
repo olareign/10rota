@@ -115,13 +115,14 @@ export const DID_ALSO: Record<string, string> = {
   "photo.remove": "Removed a photo",
   "account.on": "Connected an account",
   "account.off": "Disconnected an account",
+  "account.removed": "Removed 10rota on Instagram or Facebook",
   "send.sent": "A post went out",
   "send.inbox": "A post reached their TikTok inbox",
   "send.failed": "A post didn’t go out",
   "send.unsure": "We lost track of a post while sending it",
 };
 
-export const EMAIL_NAME = { code: "Code to confirm their email", reset: "Link to choose a new password", password_changed: "Notice that their password changed", email_changed: "Notice that their email changed", writing_limit: "Warning about the writing limit", post_problem: "A post that needs them", account_out: "An account that signed them out" } as const;
+export const EMAIL_NAME = { code: "Code to confirm their email", reset: "Link to choose a new password", password_changed: "Notice that their password changed", email_changed: "Notice that their email changed", writing_limit: "Warning about the writing limit", post_problem: "A post that needs them", account_out: "An account that signed them out", delete_link: "Link to delete their data" } as const;
 export type EmailKind = keyof typeof EMAIL_NAME;
 export type EmailRow = { at: string; kind: EmailKind; status: "sending" | "sent" | "failed" };
 
@@ -158,7 +159,7 @@ export type Overview = {
   samplesToday: number;
   emailsOn: boolean;
   writing: WritingState;
-  attention: { accounts: number; unwritten: number; waiting: number; password: number; used_up: number; emails: number };
+  attention: { deletions: number; accounts: number; unwritten: number; waiting: number; password: number; used_up: number; emails: number };
 };
 
 /* ── Connected accounts ──────────────────────────────────────────────────────────────────────────────────────────── */

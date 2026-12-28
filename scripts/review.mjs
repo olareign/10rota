@@ -187,6 +187,8 @@ const ADMIN_PAGES = () => [
   ["admin-business", `/admin/businesses/${shopId}`],
   ["admin-accounts", "/admin/accounts"],
   ["admin-writing", "/admin/writing"],
+  ["admin-deletions", "/admin/deletions"],
+  ["admin-deletions-all", "/admin/deletions?filter=all"],
   ["admin-history", "/admin/history"],
   ["admin-settings", "/admin/settings"],
   ["admin-account", "/admin/account"],
@@ -195,6 +197,9 @@ const PUBLIC_PAGES = [
   ["landing", "/"],
   ["start", "/start"],
   ["terms", "/terms"],
+  ["delete", "/delete-my-data"],
+  ["delete-confirm", "/delete-my-data/confirm"],
+  ["delete-done", "/delete-my-data/REVXEWDXNE22"],
   ["sign-in", "/sign-in"],
   ["forgot", "/forgot"],
   ["new-password", "/new-password"],
@@ -924,6 +929,92 @@ const flows = [
     await see("Changed free posts from 3 to 9");
     await see("Stopped the account");
   }),
+  flow("Deletion: asked for on the website, nothing goes until they say yes, then all of it", { size: "phone" }, async ({ page, see, tap }) => {
+    const who = await join(page, "Going Away");
+    await page.goto(URL);
+    await page.getByRole("link", { name: "Delete your data" }).click();
+    await page.waitForURL("**/delete-my-data");
+    await tap("Send me the link");
+    await see("Enter an email like");
+    await page.getByLabel("Your 10rota email").fill(who.email);
+    await tap("Send me the link");
+    await see("Check your email");
+    await shot(page, "delete-asked-phone", true);
+    const link = (await stack.mail.next(who.email, /Delete your 10rota data/)).text.match(/http\S+confirm#\S+/)[0];
+    await page.goto(`${URL}/delete-my-data/confirm`);
+    await tap("Delete everything");
+    await see("This link isn’t complete");
+    await page.goto("about:blank");
+    await page.goto(link);
+    await tap("Delete everything");
+    await shot(page, "delete-sure-phone");
+    await tap("Cancel");
+    is((await db.query("select from businesses where name = 'Going Away'")).rowCount === 1, "Cancel still deleted it");
+    await tap("Delete everything");
+    await page.locator("dialog.box").getByRole("button", { name: "Delete everything" }).click();
+    await see("Everything is deleted");
+    is((await db.query("select from businesses where name = 'Going Away'")).rowCount === 0, "The business is still there");
+    is(!(await page.context().cookies()).some((c) => c.name === "rota_session"), "This device still has the old sign-in");
+    await page.reload();
+    await see("Everything is deleted");
+    await page.goto(`${URL}/app`);
+    await page.waitForURL("**/sign-in");
+  }),
+  flow("Deletion: from their account with a password, and in the sample", {}, async ({ page, see, tap }) => {
+    const who = await join(page, "Leaving Now");
+    await page.goto(`${URL}/app/account`);
+    await tap("Delete my account");
+    await tap("Delete everything");
+    await see("Enter your password");
+    await page.getByLabel("Your password", { exact: true }).fill(who.password);
+    await tap("Delete everything");
+    await page.locator("dialog.box").getByRole("button", { name: "Delete everything" }).click();
+    await see("Everything is deleted");
+    is((await db.query("select from businesses where name = 'Leaving Now'")).rowCount === 0, "The business is still there");
+    await sample(page);
+    await page.goto(`${URL}/app/account`);
+    await tap("Delete my account");
+    await see("This only deletes your copy of the sample shop.");
+    await shot(page, "delete-sample", true);
+    await tap("Delete everything");
+    await page.locator("dialog.box").getByRole("button", { name: "Delete everything" }).click();
+    await see("Everything is deleted");
+  }),
+  flow("Deletion: Instagram asks for someone, and only that account goes", { size: "phone" }, async ({ page, see }) => {
+    await join(page, "Instagram Leaver");
+    await connect(page, "instagram", "Instagram");
+    await see("Instagram is connected.");
+    // A person of its own, so other checks running now keep their accounts.
+    await db.query("update connections c set person_id = '777' from businesses b where b.id = c.business_id and b.name = 'Instagram Leaver'");
+    const send = (signed_request) => fetch(`${URL}/meta/delete/instagram`, { method: "POST", body: new URLSearchParams({ signed_request }) });
+    is((await send(stack.outside.signed("777", { secret: "wrong" }))).status === 400, "A forged request was taken");
+    const got = await send(stack.outside.signed("777"));
+    const said = await got.json();
+    is(got.status === 200 && Object.keys(said).sort().join() === "confirmation_code,url" && said.url === `${URL}/delete-my-data/${said.confirmation_code}`, `Meta would not understand ${JSON.stringify(said)}`);
+    await page.goto(said.url);
+    await see("We deleted your Instagram account’s name and key");
+    await shot(page, "delete-instagram-phone", true);
+    await page.goto(`${URL}/app/staff`);
+    await page.locator(".accounts li", { hasText: "Instagram" }).getByText("Not connected").waitFor();
+  }),
+  flow("Admin: a delete request our email didn’t reach is seen, turned down and noted", { size: "phone" }, async ({ page, see, tap }) => {
+    await db.query("insert into deletion_requests (code, came_from, email, emailed) values ('TURNEDXDWN22', 'form', 'not.them@example.com', false)");
+    await enterBoss(page);
+    await page.getByRole("link", { name: /delete requests? needs? you/ }).first().click();
+    await page.waitForURL("**/admin/deletions");
+    const row = page.locator("tr", { hasText: "not.them@example.com" });
+    await row.getByRole("button", { name: "Delete now" }).click();
+    await see("first make sure it’s really them");
+    await tap("Cancel");
+    await row.getByRole("button", { name: "Turn down" }).click();
+    await page.locator("dialog.box").getByRole("button", { name: "Turn down" }).click();
+    await see("Turned down.");
+    await row.waitFor({ state: "detached" });
+    await page.goto(`${URL}/delete-my-data/TURNEDXDWN22`);
+    await see("We didn’t delete anything");
+    await page.goto(`${URL}/admin/history`);
+    await see("Turned down deletion request TURNEDXDWN22");
+  }),
   flow("Wrong links are explained", {}, async ({ page, see }) => {
     await page.goto(`${URL}/app/posts/d1`);
     await page.waitForURL("**/sign-in");
@@ -1031,6 +1122,9 @@ await first.page.goto(`${URL}/app/posts/p1`);
 await first.page.locator("[data-tour=approve]").click();
 await first.page.getByText("Approved.").waitFor();
 await due("Bisi Fabrics", (at) => at.instagram === "failed" && at.tiktok === "unsure");
+// One finished request to look at, and one our email didn't reach, for the admin.
+await db.query("insert into deletion_requests (code, came_from, status, done_at) values ('REVXEWDXNE22', 'instagram', 'done', now())");
+await db.query("insert into deletion_requests (code, came_from, email, emailed) values ('WAXTXNG22222', 'form', 'waiting@example.com', false)");
 await first.page.context().clearCookies();
 await enterBoss(first.page);
 await first.page.goto(`${URL}/admin/businesses`);

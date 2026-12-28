@@ -129,6 +129,7 @@
   .foot-grid li img { padding: 3px; border-radius: 6px; background: #fff; }
   .small-print { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 28px; padding-block: 20px; border-top: 1px solid #53352e; font-size: 15px; }
   .small-print a { min-height: 44px; display: inline-flex; align-items: center; }
+  .small-print span { display: flex; flex-wrap: wrap; gap: 0 24px; }
   .small-print p { flex: 1 1 420px; }
   .fade-name { height: clamp(70px, 13vw, 180px); overflow: hidden; color: #fff; opacity: 0.07; --dot: #fff; }
   .fade-name svg { display: block; width: min(1000px, 88%); margin-inline: auto; }

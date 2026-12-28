@@ -1,16 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Logo } from "@/components/ui";
-import "@/styles/app.css";
+import { PlainPage } from "@/components/app/plain-page";
 
 export const metadata: Metadata = { title: "Terms and privacy" };
 
 export default function Terms() {
   return (
-    <main className="gate-form solo soft">
-      <Link href="/" aria-label="10rota home">
-        <Logo />
-      </Link>
+    <PlainPage>
       <h1>Terms and privacy</h1>
       <p className="note">This is a draft. A lawyer will check the full wording before 10rota opens to everyone.</p>
       <h2>What we promise</h2>
@@ -24,15 +20,23 @@ export default function Terms() {
       </p>
       <p>
         If you connect Instagram, Facebook or TikTok, you sign in on their own page, so we never see that password. We keep your account’s name and a locked key that lets us post what you approve and see if it went out. We don’t read your
-        messages there. Disconnect at any time and we delete the key.
+        messages there. Disconnect at any time and we delete the key, the name and the links to what we posted there.
       </p>
       <p>Our team can see how much you use 10rota, which accounts you’ve connected, and why a post didn’t go. The admin pages don’t show your posts, leads or questions.</p>
-      <p>You can ask for a copy of your records, or ask us to delete them.</p>
+      <h2>Your data</h2>
+      <p>
+        You can{" "}
+        <Link className="link" href="/delete-my-data">
+          delete your data
+        </Link>{" "}
+        yourself, at any time. If you remove 10rota in your Instagram or Facebook settings and ask there, we delete what came from that account.
+      </p>
+      <p>You can ask for a copy of your records.</p>
       <p>AI can make mistakes. Read each post before you approve it.</p>
       <p>10rota staff are AI. They say so when someone asks.</p>
       <Link className="link" href="/start">
         Back to sign up
       </Link>
-    </main>
+    </PlainPage>
   );
 }

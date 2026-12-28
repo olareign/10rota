@@ -10,6 +10,7 @@ import { changeEmail, changePassword, saveName, savePhoto, signOutOthers } from 
 import { small } from "@/lib/small-photo";
 import { useForm } from "@/lib/use-form";
 import { Problem } from "./gate";
+import { DeleteAccount } from "./deletion";
 import { MyFace } from "./my-face";
 import { Head } from "./page-of";
 import { SignOut } from "./sign-out";
@@ -25,8 +26,14 @@ export function Account({ me }: { me: Me }) {
         <div className="stack">
           <Picture me={me} />
           {me.email && <Name key={me.name} me={me} />}
+          {me.email && me.role === "owner" && <DeleteAccount me={me} />}
         </div>
-        {!me.email && <Name key={me.name} me={me} />}
+        {!me.email && (
+          <div className="stack">
+            <Name key={me.name} me={me} />
+            <DeleteAccount me={me} />
+          </div>
+        )}
         {me.email && (
           <div className="stack soft">
             <Email key={`${me.email} ${me.confirming}`} me={me} email={me.email} />

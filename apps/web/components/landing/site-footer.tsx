@@ -75,7 +75,10 @@ export const SiteFooter = ({ freePosts }: { freePosts: number }) => (
       </div>
       <div className="small-print">
         <p>© {new Date().getFullYear()} 10rota. Names, numbers and messages on this page are examples.</p>
-        <Link href="/terms">Terms and privacy</Link>
+        <span>
+          <Link href="/terms">Terms and privacy</Link>
+          <Link href="/delete-my-data">Delete your data</Link>
+        </span>
       </div>
     </div>
     <div className="fade-name">

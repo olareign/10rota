@@ -32,7 +32,7 @@
 | Staff faces come from SCIMS | Moved gently with CSS, still when less motion is asked for | Owner |
 | Profile pictures are cut to 256 px in the browser and kept in the database | Small enough that no file storage is needed yet | Default |
 | Admin can't read posts, leads or questions | Privacy. The admin sees counts and what kind of thing was done | Default |
-| Removing a business keeps its records | A mistake can be put right. Full deletion comes with the lawyer's terms | Default |
+| Removing a business keeps its records | A mistake can be put right. The owner can still ask for everything to be deleted | Default |
 | Stopping an account | They can read everything and change nothing | Default |
 | Prices are not in the admin yet | There is nothing to sell until they are agreed | Default |
 | Repository | Public, one repository for the web app and the server. Moves to Pacifylabs later | Owner |
@@ -66,6 +66,12 @@
 | "Made with AI" label | Not set on posts | Only the words are written by AI, the pictures are theirs. Look again before video |
 | What admins see of a failed post | The account, the reason and the time. Never the words | Private to the business |
 | Settings on phones | In the menu under your picture, to make room for Accounts in the bottom bar | Default |
+| Deleting data | Straight away and for good, after a yes behind an emailed link or with the password | Meta asks for it, and waiting would keep what someone asked us to delete |
+| Instagram or Facebook asks for someone | We delete that account's name, key, links and numbers. The business, its posts' words and other accounts stay | Only that came from them. The owner can delete the rest |
+| Which secret signs Instagram's request | Either of our two Meta secrets is taken | Meta's pages don't say. Only Meta and we have them |
+| What is kept after deleting | A code, where it came from and when, and what the writing cost | The code is what they check. The cost keeps the month's limit honest |
+| Turning a request down | Only one from our own form that nobody confirmed | Meta has already checked who is asking |
+| Disconnecting also forgets post links | The post stays marked as posted, without its link | Otherwise a later request from Meta couldn't find them |
 
 ## Open questions
 - Whose company name goes on the Meta and TikTok apps.

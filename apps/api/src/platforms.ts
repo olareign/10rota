@@ -1,5 +1,7 @@
 import { PLATFORMS, type Platform, type SendWhy } from "@10rota/shared";
 import { Inject, Injectable } from "@nestjs/common";
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { z } from "zod";
 import { CONFIG, type Config } from "./config";
 
 /* How to talk to Instagram, Facebook and TikTok. Checked against their own pages on 27 December 2026.
@@ -21,19 +23,24 @@ export class Trouble extends Error {
   }
 }
 
-export type Account = { id: string; name: string; token: string; refresh: string | null; expires: Date | null; refreshExpires: Date | null };
+/** The two that belong to Meta. */
+export type Meta = Exclude<Platform, "tiktok">;
+/** `person` is who signed in, as the platform numbers people for us. `id` is where posts go. */
+export type Account = { id: string; person: string | null; name: string; token: string; refresh: string | null; expires: Date | null; refreshExpires: Date | null };
 export type Fresh = Pick<Account, "token" | "refresh" | "expires" | "refreshExpires">;
 export type Item = { caption: string; topic: string; image: string; alt: string };
 export type Who = { id: string; token: string };
 /** Where a send has got to on their side. */
 export type Stage = { at: "working" } | { at: "ready" } | { at: "inbox" } | { at: "sent"; link: string | null } | { at: "gone" };
 
+/** Their ids can be longer than a JavaScript number holds, so they are kept as text. */
+const wholeNumbers = (json: string) => json.replace(/:\s*(\d{16,})(?=\s*[,}\]])/g, ':"$1"');
 const soon = (seconds: unknown) => (typeof seconds === "number" && seconds > 0 ? new Date(Date.now() + seconds * 1000) : null);
 /** Their own words, shortened, with anything long enough to be a secret taken out. */
 const tidy = (s: unknown) => String(s ?? "").replace(/\S{40,}/g, "…").slice(0, 160);
 
-type Meta = { code?: number; error_subcode?: number; message?: string };
-function metaTrouble(status: number, e: Meta | undefined): Trouble {
+type MetaError = { code?: number; error_subcode?: number; message?: string };
+function metaTrouble(status: number, e: MetaError | undefined): Trouble {
   const { code = 0, error_subcode: sub = 0 } = e ?? {};
   const detail = `${status}, code ${code}${sub ? `/${sub}` : ""}: ${tidy(e?.message)}`;
   const no = (why: SendWhy) => new Trouble("no", why, detail);
@@ -101,8 +108,7 @@ export class Outside {
         signal: AbortSignal.timeout(WAIT),
       });
       const text = await res.text();
-      // Their ids can be longer than a JavaScript number holds, so they are kept as text.
-      body = JSON.parse(text.replace(/:\s*(\d{16,})(?=\s*[,}\]])/g, ':"$1"'));
+      body = JSON.parse(wholeNumbers(text));
     } catch (e) {
       // The address can hold a secret, so only the kind of failure is kept.
       throw new Trouble("lost", "down", e instanceof Error ? `No clear answer (${e.name})` : "No clear answer");
@@ -147,8 +153,8 @@ export class Outside {
     const allowed = String(got.permissions ?? "");
     if (allowed && !allowed.includes("instagram_business_content_publish")) throw new Trouble("no", "permission", "Posting was left out");
     const long = await this.meta(`${this.at("graph.instagram.com", "/access_token")}?${new URLSearchParams({ grant_type: "ig_exchange_token", client_secret: secret, access_token: got.access_token })}`);
-    const me = await this.meta(`${this.at("graph.instagram.com", `/${META}/me`)}?fields=user_id,username`, { token: long.access_token });
-    return { id: String(me.user_id), name: `@${me.username}`, token: long.access_token, refresh: null, expires: soon(long.expires_in), refreshExpires: null };
+    const me = await this.meta(`${this.at("graph.instagram.com", `/${META}/me`)}?fields=id,user_id,username`, { token: long.access_token });
+    return { id: String(me.user_id), person: me.id ? String(me.id) : null, name: `@${me.username}`, token: long.access_token, refresh: null, expires: soon(long.expires_in), refreshExpires: null };
   }
 
   /** A person's own key, which lasts long enough for their Pages' keys not to run out. */
@@ -160,8 +166,11 @@ export class Outside {
     return long.access_token;
   }
   async facebookPages(person: string): Promise<Account[]> {
-    const { data } = await this.meta(`${this.at("graph.facebook.com", `/${META}/me/accounts`)}?fields=id,name,access_token&limit=100`, { token: person });
-    return (data as { id: string; name: string; access_token?: string }[]).flatMap((p) => (p.access_token ? [{ id: String(p.id), name: p.name, token: p.access_token, refresh: null, expires: null, refreshExpires: null }] : []));
+    const [me, { data }] = await Promise.all([
+      this.meta(`${this.at("graph.facebook.com", `/${META}/me`)}?fields=id`, { token: person }),
+      this.meta(`${this.at("graph.facebook.com", `/${META}/me/accounts`)}?fields=id,name,access_token&limit=100`, { token: person }),
+    ]);
+    return (data as { id: string; name: string; access_token?: string }[]).flatMap((p) => (p.access_token ? [{ id: String(p.id), person: String(me.id), name: p.name, token: p.access_token, refresh: null, expires: null, refreshExpires: null }] : []));
   }
 
   private tiktokKeys(got: any): Fresh {
@@ -172,7 +181,7 @@ export class Outside {
     const got = await this.tiktok("/v2/oauth/token/", { form: { client_key: id, client_secret: secret, code, grant_type: "authorization_code", redirect_uri: this.back("tiktok") } });
     if (!String(got.scope ?? "").includes("video.upload")) throw new Trouble("no", "permission", "Posting was left out");
     const me = await this.tiktok("/v2/user/info/?fields=open_id,display_name", { token: got.access_token });
-    return { id: got.open_id, name: tidy(me.data.user.display_name), ...this.tiktokKeys(got) };
+    return { id: got.open_id, person: got.open_id, name: tidy(me.data.user.display_name), ...this.tiktokKeys(got) };
   }
 
   /** A newer key for the same account. TikTok's old one stops working the moment this answers. */
@@ -190,6 +199,29 @@ export class Outside {
     if (p !== "tiktok") return;
     const { id, secret } = this.mine(p);
     await this.ask(this.at("open.tiktokapis.com", "/v2/oauth/revoke/"), { form: { client_key: id, client_secret: secret, token } });
+  }
+
+  /** Who a message from Meta is about, and when they asked. null when Meta didn't sign it. Its pages don't say which of the two
+      secrets signs Instagram's, and both are only ours and theirs, so either will do. */
+  signedBy(p: Meta, signed: string): { person: string; at: Date } | null {
+    const [sign = "", words = ""] = signed.split(".", 2);
+    const right = (["instagram", "facebook"] as const).some((x) => {
+      const keys = this.keys(x);
+      if (!keys) return false;
+      const ours = createHmac("sha256", keys.secret).update(words).digest();
+      const theirs = Buffer.from(sign, "base64url");
+      return ours.length === theirs.length && timingSafeEqual(ours, theirs);
+    });
+    if (!right || !this.ready.includes(p)) return null;
+    try {
+      const said = z
+        .object({ algorithm: z.string().regex(/^HMAC-SHA256$/i), user_id: z.union([z.string(), z.number().transform(String)]).pipe(z.string().min(1).max(64)), issued_at: z.number().positive().optional() })
+        .safeParse(JSON.parse(wholeNumbers(Buffer.from(words, "base64url").toString("utf8"))));
+      // Never later than now, whatever it says, so it can't reach an account connected afterwards.
+      return said.success ? { person: said.data.user_id, at: new Date(Math.min(Date.now(), (said.data.issued_at ?? Infinity) * 1000)) } : null;
+    } catch {
+      return null;
+    }
   }
 
   /* ── Posting ── */

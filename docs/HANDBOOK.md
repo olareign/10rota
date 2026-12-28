@@ -85,8 +85,18 @@ On your own computer all three are pretend, and nothing is really posted. To see
 **Opening a platform for real.** Make the app in the company's name at developers.facebook.com or developers.tiktok.com. Its
 return address is `<WEB_URL>/me/connected/instagram`, `/facebook` or `/tiktok`, letter for letter. Put its keys on Render. Then
 connect one test account, post once and look at it there. Other people can use it only after Meta's or TikTok's review.
+In Meta's settings, the data deletion address is `<WEB_URL>/meta/delete/facebook` for the Facebook app and
+`<WEB_URL>/meta/delete/instagram` in Instagram's business login settings. Use the Instagram one as its deauthorize address too.
+Privacy policy: `<WEB_URL>/terms`.
 Changing `TOKENS_KEY` signs everyone out. New sample pictures also need a copy in `apps/web/public/photos/send`, as a JPEG
 no wider than 1080 and between 4:5 and 1.91:1.
+
+**Deleting data.** All of it is in `apps/api/src/deletion.ts`. An owner asks on `/delete-my-data` and says yes behind an emailed
+link, or uses their password on the account page: the business and everything in it is deleted, not hidden. Meta's request deletes
+only what came from that person's account. Each request gets a code and a page at `/delete-my-data/<code>`, and once it is settled
+we don't keep who it was. Admins see the ones that broke or that our email didn't reach. A new table with a `business_id` must go
+with the business (`on delete cascade`). On your own computer, open http://localhost:3224 and choose Instagram or Facebook at the
+bottom to send a request the way Meta does.
 
 ## Changing the database
 Add the next numbered file in `apps/api/migrations`. Never edit one that has run on staging or production. A new table with

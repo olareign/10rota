@@ -9,6 +9,7 @@ import { AccountController, Accounts, PictureController } from "./accounts";
 import { AccountsAdmin, AccountsAdminController } from "./accounts-admin";
 import { CONFIG, type Config } from "./config";
 import { Db } from "./db";
+import { DeletionAdminController, DeletionController, Deletions } from "./deletion";
 import { For, Gate, Problems } from "./http";
 import { Mail } from "./mail";
 import { Outside } from "./platforms";
@@ -42,7 +43,7 @@ class App {
           getTracker: (req) => String(req.headers["x-visitor"] ?? req.ip),
         }),
       ],
-      controllers: [Health, AuthController, WorkspaceController, WriteController, OfferController, AccountController, PictureController, AccountsAdminController, AdminController],
+      controllers: [Health, AuthController, WorkspaceController, WriteController, OfferController, AccountController, PictureController, AccountsAdminController, DeletionController, DeletionAdminController, AdminController],
       providers: [
         { provide: CONFIG, useValue: config },
         Db,
@@ -54,6 +55,7 @@ class App {
         Accounts,
         Sender,
         AccountsAdmin,
+        Deletions,
         Workspaces,
         Writer,
         Admin,

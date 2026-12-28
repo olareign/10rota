@@ -1,6 +1,7 @@
 /* Stands in for Instagram, Facebook and TikTok on this computer, so connecting and posting can be tried without touching a real
    account. It answers in their shapes, keeps what was "posted", and opening its address shows it.
    To see something go wrong, put one of these in a post before you approve it: #signedout #refused #badpicture #noanswer */
+import { createHmac } from "node:crypto";
 import { createServer } from "node:http";
 
 const safe = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -10,13 +11,19 @@ export async function platforms(port = 0, { pictures = false } = {}) {
   let n = 0;
   const id = (p) => `${p}${Date.now()}${++n}`;
   /** `next` holds what the coming calls should do instead of working, by name: publish, post, draft, prepare, stage, find, renew, token. */
-  const box = { posts: [], asked: [], next: {}, pages: [{ id: "101", name: "Ada Homes" }], names: { instagram: "adahomes", tiktok: "Ada Homes" }, codes: new Map(), prepared: new Map(), drafts: new Map(), tokens: new Map(), scope: null, refresh: new Map() };
+  const box = { posts: [], asked: [], next: {}, pages: [{ id: "101", name: "Ada Homes" }], names: { instagram: "adahomes", tiktok: "Ada Homes" }, people: { instagram: "27100000000000001", facebook: "10200000000000001" }, web: null, codes: new Map(), prepared: new Map(), drafts: new Map(), tokens: new Map(), scope: null, refresh: new Map() };
   const token = (p, more = {}) => {
     const t = id(`${p}-token-`);
     box.tokens.set(t, { p, ...more });
     return t;
   };
   const MARKS = { "#signedout": "signed_out", "#refused": "refused", "#badpicture": "picture", "#noanswer": "dropped" };
+
+  /** A message from Meta about one person, signed the way theirs are. */
+  const signed = (person, { secret = "local-secret", at = Date.now() / 1000, ...more } = {}) => {
+    const words = Buffer.from(JSON.stringify({ algorithm: "HMAC-SHA256", issued_at: Math.floor(at), user_id: person, ...more })).toString("base64url");
+    return `${createHmac("sha256", secret).update(words).digest("base64url")}.${words}`;
+  };
 
   const http = createServer((req, res) => {
     let raw = "";
@@ -66,6 +73,7 @@ export async function platforms(port = 0, { pictures = false } = {}) {
     if (/^www\./.test(host ?? "") && /(authorize|oauth)/.test(path)) {
       const name = host.split(".")[1];
       const back = new URL(q.get("redirect_uri"));
+      box.web = back.origin;
       const state = q.get("state");
       const code = id("code-");
       box.codes.set(code, { p: name, redirect: String(back) });
@@ -89,7 +97,7 @@ export async function platforms(port = 0, { pictures = false } = {}) {
       if (path === "/refresh_access_token") return go("renew", "", () => ({ access_token: token("instagram"), token_type: "bearer", expires_in: 5_183_944 }));
       if (!known("instagram")) return meta(190, 0, "Invalid OAuth access token", 401);
       const [, , node, what] = path.split("/");
-      if (node === "me") return json(200, { user_id: "17841400000000001", username: box.names.instagram });
+      if (node === "me") return json(200, { id: box.people.instagram, user_id: "17841400000000001", username: box.names.instagram });
       if (what === "media")
         return go("prepare", body.caption, async () => {
           const it = id("1789");
@@ -116,6 +124,7 @@ export async function platforms(port = 0, { pictures = false } = {}) {
         return json(200, { access_token: token("facebook"), token_type: "bearer", expires_in: 5_183_944 });
       }
       if (!known("facebook")) return meta(190, 0, "Invalid OAuth access token", 401);
+      if (node === "me" && !what) return json(200, { id: box.people.facebook });
       if (node === "me") return json(200, { data: box.pages.map((p) => ({ ...p, access_token: token("facebook") })) });
       if (what === "photos")
         return go("post", body.caption, async () => {
@@ -147,8 +156,16 @@ export async function platforms(port = 0, { pictures = false } = {}) {
         });
       if (path === "/v2/post/publish/status/fetch/") return go("stage", "", () => box.drafts.get(body.publish_id) ?? { status: "FAILED", fail_reason: "internal" });
     }
+    // What happens when someone removes 10rota in their settings there, and asks for their data to be deleted.
+    if (host === "remove" && box.people[rest[0]]) {
+      if (!box.web) return res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(page("Connect an account first", "<p>There is nothing to remove yet.</p>"));
+      const got = await fetch(`${box.web}/meta/delete/${rest[0]}`, { method: "POST", body: new URLSearchParams({ signed_request: signed(box.people[rest[0]]) }) });
+      if (!got.ok) return json(got.status, { error: await got.text() });
+      const { url: see, confirmation_code: code } = await got.json();
+      return res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(page("Request sent", `<p>10rota answered with the code ${safe(code)}.</p><p><a href="${safe(see)}">See what was done</a></p>`));
+    }
     if (url.pathname === "/")
-      return res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(page("What 10rota would have posted", box.posts.map((p) => `<article id="${safe(p.id)}"><h2 style="font-size:18px">${safe(p.platform)}</h2><img src="${safe(p.image)}" alt="" style="max-width:100%"><p style="white-space:pre-line">${safe(p.caption)}</p></article>`).reverse().join("<hr>") || "<p>Nothing yet.</p>"));
+      return res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(page("What 10rota would have posted", box.posts.map((p) => `<article id="${safe(p.id)}"><h2 style="font-size:18px">${safe(p.platform)}</h2><img src="${safe(p.image)}" alt="" style="max-width:100%"><p style="white-space:pre-line">${safe(p.caption)}</p></article>`).reverse().join("<hr>") || "<p>Nothing yet.</p>") + `<hr><p>Remove 10rota and ask for the data to be deleted: <a href="/remove/instagram">Instagram</a>, <a href="/remove/facebook">Facebook</a></p>`);
     return json(404, { error: { code: 100, message: `Nothing here: ${req.method} ${url.pathname}` } });
   }
 
@@ -161,5 +178,5 @@ export async function platforms(port = 0, { pictures = false } = {}) {
     const back = new URL(html.match(/href="([^"]+)">Allow/)[1].replaceAll("&#38;", "&"));
     return { code: back.searchParams.get("code"), state: back.searchParams.get("state") };
   };
-  return { box, url: at, env, allow, close: () => (http.closeAllConnections(), http.close()) };
+  return { box, url: at, env, allow, signed, close: () => (http.closeAllConnections(), http.close()) };
 }

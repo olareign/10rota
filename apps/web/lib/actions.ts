@@ -1,6 +1,6 @@
 "use server";
 
-import type { AccountAction, Action, AdminAction, Me, Settings, Workspace, Writing } from "@10rota/shared";
+import type { AccountAction, Action, AdminAction, DeletionAction, Me, Settings, Workspace, Writing } from "@10rota/shared";
 import { refresh, revalidatePath } from "next/cache";
 import { call, remember, whoIsHere, type Answer } from "./server";
 
@@ -28,6 +28,15 @@ export const saveName = async (form: unknown) => post<null>("/auth/profile", for
 export const savePhoto = async (form: { photo: string | null }) => post<null>("/auth/photo", form);
 export const signOutOthers = async () => post<{ others: number }>("/auth/sign-out-others");
 
+export const askDeletion = async (form: unknown) => post<null>("/deletion/ask", form);
+export const confirmDeletion = async (form: unknown) => gone(await post<{ code: string }>("/deletion/confirm", form));
+export const deleteMine = async (form: unknown) => gone(await post<{ code: string }>("/deletion/mine", form));
+/** The account is gone, so this device forgets it too. Someone signed in to a different one stays signed in. */
+async function gone<T>(got: Answer<T>): Promise<Answer<T>> {
+  if (got.ok && !(await whoIsHere())) await remember(null);
+  return got;
+}
+
 /** Opens a fresh sample shop. Someone signed in to a real account is asked first, because this signs them out of it. */
 export async function openSample(leave: boolean): Promise<Answer<Entered> | { ok: false; signedInAs: string }> {
   const me = leave ? null : await whoIsHere();
@@ -44,6 +53,11 @@ export async function changeBusiness(id: string, action: AdminAction) {
 }
 export async function changeAccounts(action: AccountAction) {
   const got = await call<{ said: string }>("/admin/accounts", { method: "POST", body: action });
+  refresh();
+  return got;
+}
+export async function changeDeletion(action: DeletionAction) {
+  const got = await call<{ said: string }>("/admin/deletions", { method: "POST", body: action });
   refresh();
   return got;
 }

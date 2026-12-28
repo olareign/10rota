@@ -84,7 +84,7 @@ const when = z.iso.datetime();
 const email = z.string().trim().toLowerCase().max(254, "That email is too long").pipe(z.email("Enter an email like ada@example.com"));
 const password = z.string().min(10, "Use at least 10 characters").max(128, "Keep it under 128 characters");
 /** Goes up when the terms change, so we know which wording a person agreed to. 2: who does the writing. */
-export const TERMS_VERSION = 2;
+export const TERMS_VERSION = 3;
 
 export const signInSchema = z.object({ email, password: z.string().min(1, "Enter your password").max(128, "Keep it under 128 characters") });
 export const forgotSchema = z.object({ email });

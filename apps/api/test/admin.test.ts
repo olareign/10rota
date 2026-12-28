@@ -14,7 +14,7 @@ const find = async (search: string, more = "") => (await s.call("GET", `/admin/b
 const change = (id: string, body: unknown) => s.call("POST", `/admin/businesses/${id}`, { token: boss.token, body });
 
 describe("who can open what", () => {
-  const ADMIN = ["/admin/overview", "/admin/businesses", "/admin/businesses/00000000-0000-4000-8000-000000000000", "/admin/history", "/admin/settings", "/admin/writing", "/admin/accounts"];
+  const ADMIN = ["/admin/overview", "/admin/businesses", "/admin/businesses/00000000-0000-4000-8000-000000000000", "/admin/history", "/admin/settings", "/admin/writing", "/admin/accounts", "/admin/deletions"];
   it("keeps every admin page from owners, samples and strangers", async () => {
     const owner = await s.signUp("Curious");
     const sample = (await s.call("POST", "/auth/sample")).body.token;
@@ -24,7 +24,7 @@ describe("who can open what", () => {
       expect((await s.call("GET", path, { token: owner.token })).status, path).toBe(403);
       expect((await s.call("GET", path, { token: sample })).status, path).toBe(403);
     }
-    for (const path of ["/admin/settings", "/admin/writing", "/admin/businesses/00000000-0000-4000-8000-000000000000"])
+    for (const path of ["/admin/settings", "/admin/writing", "/admin/deletions", "/admin/businesses/00000000-0000-4000-8000-000000000000"])
       expect((await s.call("POST", path, { token: owner.token, body: {} })).status, path).toBe(403);
   });
   it("gives admins no business, and strangers nothing at all", async () => {
@@ -148,7 +148,7 @@ describe("settings and history", () => {
 describe("starting up", () => {
   it("runs each migration once, even from two servers", async () => {
     await Promise.all([migrate(s.url), migrate(s.url)]);
-    expect((await s.db.pool.query("select count(*)::int as n from migrations")).rows[0].n).toBe(4);
+    expect((await s.db.pool.query("select count(*)::int as n from migrations")).rows[0].n).toBe(5);
   });
   it("refuses missing secrets and never repeats their value", () => {
     expect(() => readConfig({ DATABASE_URL: "postgres://x", WEB_KEY: "short-secret", WEB_URL: "http://a.test" })).toThrow(/WEB_KEY/);

@@ -207,6 +207,8 @@ dialog.tour::backdrop { background: none; }
 /* The form sits in the middle. The space below matches the logo's row above it, so the middle is the screen's own. */
 .gate .gate-form { grid-template-rows: auto 1fr; padding-bottom: 100px; }
 .gate-form.solo { max-width: 640px; }
+.dots { display: grid; gap: 8px; padding-left: 20px; list-style: disc; }
+.dots ::marker { color: var(--soft); }
 .gate-body { align-self: center; display: grid; gap: 22px; }
 .gate-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
 .gate-art { order: -1; position: sticky; top: 0; height: 100dvh; overflow: hidden; border-radius: 0 40px 40px 0; background: var(--tint); }
@@ -466,6 +468,7 @@ dialog.tour::backdrop { background: none; }
 .platforms input { flex: none; }
 .stacks td small { display: block; overflow-wrap: anywhere; }
 .stacks .do { text-align: right; padding-right: 0; white-space: nowrap; }
+@media (min-width: 900px) { .settle { flex-wrap: nowrap; justify-content: flex-end; } }
 .with-brand { display: flex; align-items: center; gap: 10px; }
 .with-brand img { padding: 2px; border-radius: 5px; background: #fff; flex: none; }
 @media (max-width: 1099px) { .platforms { grid-template-columns: minmax(0, 1fr); gap: 10px; } }

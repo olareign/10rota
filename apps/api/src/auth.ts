@@ -223,7 +223,7 @@ export class Auth {
   }
 
   /** The person at the screen is the one who knows the password. */
-  private async own(me: Person, password: string, field = "password") {
+  async own(me: Person, password: string, field = "password") {
     const no = await this.db.system(async (tx) => {
       const { rows } = await tx.query<Known>(`${KNOWN} where id = $1 for update`, [me.id]);
       return this.check(tx, rows[0], password, "That’s not your password.", field);
